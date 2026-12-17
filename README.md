@@ -69,9 +69,9 @@ Try these starting points when exploring the bank.
 | Mid Layer | Layer it with a second instance playing Clean Sub. |
 | Climbing Arp | Hold a chord to hear it at the played pitch, then one and two octaves up. |
 | Noise Riser | Hold one note for a rise of about 6.96 seconds, four bars of 4/4 at 138 BPM. Its duration stays fixed when the tempo changes. |
-| Hyperion Uplifter | Hold one note for a four-bar serial-filter buildup with accelerating LFO flutter and Rush delay. Raise Macro 1 for a 16th-note stutter gate. |
-| Gravity Downlifter | Strike and hold for a post-drop pitch dive through parallel LP 24 and BP 12 filters with Crosswind delay. Raise Macro 1 to stretch feedback. |
-| Psychedelic Morph | Hold a note for a 12-step polymetric psy-trance FX texture morphing between parallel BP 12 and HP 24 filters with Scatter delay. |
+| Hyperion Uplifter | Hold one note for a four-bar serial-filter buildup with accelerating LFO flutter and Rush delay. Raise M2 for a 16th-note stutter gate. |
+| Gravity Downlifter | Strike and hold for a post-drop pitch dive through parallel LP 24 and BP 12 filters with Crosswind delay. Raise M4 for longer repeats. |
+| Psychedelic Morph | Hold a note for a 12-step psy-trance texture with Scatter delay. Raise M1 for more FM bite or M2 for a stronger gate. |
 | Glide Square | Overlap notes in Legato mode for portamento. Channel pressure adds vibrato. |
 | Init Saw | One dry saw, to start a sound from scratch. |
 
@@ -84,6 +84,15 @@ Every factory program uses the mod wheel. On **First Light** it adds vibrato and
 ### Controls
 
 Switch between [**Synth**](docs/screenshots/synth.png), **Filters**, **Modulation** and **Effects** at the top. The four macro knobs stay above the keyboard on every page. Hover a control to see its value or an editing hint in the preset display.
+
+Every factory program has four macros ready to play. They start at zero, and hovering a macro tells you what it moves in the current patch.
+
+| Macro | Role | Try it on |
+| --- | --- | --- |
+| **M1 / Tone** | Change the filter, harmonic edge or oscillator mix. | Add FM bite to **Ice Bell** or bring up the noise in **Glass Shimmer**. |
+| **M2 / Motion** | Change detune, glide, an LFO sweep or the strength of a rhythm. | Speed up **Filter Sweep** or ease off the chopping in **Gated Reese**. |
+| **M3 / Shape** | Change the attack, decay, release or length of each step. | Shorten the swell on **Polar Drift** or lengthen the steps in **Climbing Arp**. |
+| **M4 / Space** | Adjust the delay or reverb. | Bring up the repeats on **First Light** or add a light room sound to **Clean Sub**. |
 
 | Control | What it does |
 | --- | --- |

@@ -48,7 +48,14 @@ Patch preset(const std::string &name) {
     std::exit(1);
 }
 Patch initSaw() {
-    return preset("Init Saw");
+    auto patch = preset("Init Saw");
+    // The DSP tests add the modulation routes they need to the dry saw.
+    for (int n = 0; n < mod::routes; ++n) {
+        const int id = route(n);
+        if (patch[id] >= mod::Macro1 && patch[id] <= mod::Macro4)
+            patch[id] = mod::Off;
+    }
+    return patch;
 }
 Energy measure(Engine &e, int length) {
     Energy s;
@@ -315,6 +322,51 @@ void modWheel() {
             }
         }
         CHECK(change > .01 * energy);
+    }
+}
+void factoryMacros() {
+    constexpr int sr = 48000;
+    Engine engine;
+    engine.prepare(sr);
+    for (const auto &prog : programs) {
+        const bool fx = std::string(prog.kind) == "FX";
+        const int key = fx || prog.patch[Tune] < 0 ? 50 : 60;
+        const int release = fx ? 7 * sr : 9 * sr / 10;
+        const int frames = release + (fx ? 2 * sr : sr / 2);
+        auto render = [&](const Patch &patch, auto sample) {
+            engine.reset(patch);
+            engine.midi(0x90, key, 100);
+            for (int i = 0; i < frames; ++i) {
+                // Overlap two notes to exercise glide. Hold FX for their full sweep.
+                if (!fx && i == sr / 3)
+                    engine.midi(0x90, key + 7, 105);
+                if (!fx && i == sr / 2)
+                    engine.midi(0x80, key, 0);
+                if (i == release)
+                    engine.midi(0x80, fx ? key : key + 7, 0);
+                sample(i, engine.sample());
+            }
+        };
+        std::vector<Stereo> down(frames);
+        double energy = 0;
+        render(prog.patch, [&](int i, Stereo s) {
+            down[i] = s;
+            energy += s.l * s.l + s.r * s.r;
+        });
+        for (int n = 0; n < 4; ++n) {
+            auto patch = prog.patch;
+            const int row = route(mod::routes - 4 + n);
+            CHECK(patch[Macro + n] == 0 && patch[row] == mod::Macro1 + n && patch[row + 2] != 0);
+            patch[Macro + n] = 1;
+            double change = 0;
+            render(patch, [&](int i, Stereo s) {
+                const float left = s.l - down[i].l, right = s.r - down[i].r;
+                change += left * left + right * right;
+            });
+            if (!(change > .0009 * energy))
+                std::cerr << prog.name << " macro " << n + 1 << " has too little effect\n";
+            CHECK(change > .0009 * energy);
+        }
     }
 }
 void pitchAndWidth() {
@@ -603,6 +655,11 @@ void matrixAudio() {
     CHECK(tail() > dry);
     assign(p, 15, mod::Wheel, mod::Reverb, 1);
     CHECK(tail() > dry);
+    assign(p, 15, mod::Macro3, mod::AmpRelease, .14f);
+    const float extended = .04f + 1.16f * seconds(p[layer(0) + Release] + .14f);
+    CHECK(std::abs(tail() - extended) < .0001f);
+    assign(p, 14, mod::Wheel, mod::RouteDepth + 15, .5f);
+    CHECK(tail() > 9);
     std::cout << mod::SourceCount - 1 << " modulation sources and " << mod::TargetCount
               << " targets rendered\n";
 }
@@ -1085,6 +1142,7 @@ int main() {
     programMenuLayout();
     presets();
     modWheel();
+    factoryMacros();
     pitchAndWidth();
     lifecycle();
     layerRelease();

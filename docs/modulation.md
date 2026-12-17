@@ -6,21 +6,21 @@ Open **Modulation** to see all 16 routes. Each row connects one [source](screens
 
 ## Try it on First Light
 
-Start with the factory sound. These examples leave its first two wheel assignments intact. You can use them together.
+Start with the factory sound. It assigns M1 to cutoff, M2 to detune, M3 to amp release and M4 to delay mix. The factory macros occupy rows 13–16. You can add these routes alongside them.
 
 | Row | Source | Destination | Amount | What to listen for |
 | --- | --- | --- | ---: | --- |
 | 3 | LFO 2 | A1 Pan | 0% | Sets up a pan movement. Row 4 controls how much you hear. |
-| 4 | Macro 1 | Mod 3 Depth | +65% | Turn M1 to bring in the movement. Set LFO 2 to 1 bar for a slow sweep. |
+| 4 | Macro 2 | Mod 3 Depth | +65% | Turn M2 to add panning as the saws detune. Set LFO 2 to 1 bar for a slow sweep. |
 | 5 | Step Value | A Cutoff | −30% | Paint a pattern and hold a chord. Taller steps darken the sound. |
 | 6 | Velocity | A Amp Release | −20% | Play hard for tighter note endings. |
-| 7 | Macro 2 | Delay Mix | +35% | Turn M2 up to bring the repeats forward. |
+| 7 | Macro 4 | Reverb Mix | +20% | Turn M4 to add reverb as the repeats come forward. |
 
-M1–M4 stay above the keyboard on every page. Hover a knob to see its assignment and precise value in the preset display. **Macro Routing** shows the MIDI CC and destination for each macro, or its route count if it has several. Each macro ranges from 0 to 1. Assign the same macro to several rows to move more than one control. For example, add **Macro 2 → Reverb Mix** at +20% and **Macro 2 → A Cutoff** at −10% to soften the dry lead while opening up the space behind it.
+M1–M4 stay above the keyboard on every page. Hover a knob to see its assignment and precise value in the preset display. **Macro Routing** shows the MIDI CC and destination for each macro, or its route count if it has several. Each macro ranges from 0 to 1. Assign the same macro to several rows to move more than one control.
 
 ### Hardware control
 
-The four performance macros also accept **CC16, CC17, CC18 and CC19** in order. Assign **Macro 1** to **A Cutoff**, leave M1 at zero and turn a hardware knob that sends CC16. Each MIDI channel can raise its own macro value above the value set by the patch or host. Returning the knob to zero leaves the programmed value intact. CC1 works the same way for the mod wheel. CC121 resets these live offsets.
+The four performance macros also accept **CC16, CC17, CC18 and CC19** in order. On First Light, leave M1 at zero and turn a hardware knob that sends CC16 to sweep the cutoff. Each MIDI channel can raise its own macro value above the value set by the patch or host. Returning the knob to zero leaves the programmed value intact. CC1 works the same way for the mod wheel. CC121 resets these live offsets.
 
 The matrix also accepts breath (CC2), foot (CC4), volume (CC7), pan (CC10), expression (CC11), sustain (CC64), timbre (CC74), pitch bend, channel pressure and poly pressure. Sustain and pitch bend also perform their normal playing functions. For direct control of a named VST3 parameter, use your host's MIDI mapping and the [automation list](parameters.csv).
 
@@ -53,6 +53,8 @@ Voice destinations use each note's own expression and envelopes. Shared controls
 
 ## Existing projects
 
-The original 145 parameter IDs, source and destination indices, amount ranges and factory assignments are preserved. The additional rows and macros are appended. VST3 patch state stores the selector values by parameter symbol. If your DAW saves automation as fractions of the selector range, check existing **Mod Source** and **Mod Target** automation lanes because those ranges have expanded. The amount lanes keep their previous scale.
+The original 145 parameter IDs, source and destination indices, and amount ranges are preserved. The additional rows and macros are appended. VST3 patch state stores the selector values by parameter symbol. If your DAW saves automation as fractions of the selector range, check existing **Mod Source** and **Mod Target** automation lanes because those ranges have expanded. The amount lanes keep their previous scale.
+
+Saved patches keep their macro routes. When you load a fresh copy of a factory program, use **M2** for the gate on Hyperion Uplifter and Psychedelic Morph and **M4** for the feedback on Gravity Downlifter. Those three routes previously used M1.
 
 Filter Balance follows Mod 16 Depth in the destination list. All 139 earlier destinations retain their indices. If you recorded automation on a Mod Target selector, check it after updating. The maximum selector index changed from 138 to 139, so a host storing normalized fractions can select a different destination. Saved patch values and the modulation amounts retain their original meaning.

@@ -41,8 +41,24 @@ inline auto makePrograms() {
         p[route(n) + 1] = float(target);
         p[route(n) + 2] = depth;
     };
+    struct MacroRoute {
+        int target;
+        float depth;
+    };
+    // Keep the performance controls together in the final four matrix rows.
+    auto macro = [&](int source, MacroRoute assignment) {
+        mod(mod::routes - 4 + source - mod::Macro1, source, assignment.target, assignment.depth);
+    };
+    auto macros = [&](MacroRoute tone, MacroRoute motion, MacroRoute shape, MacroRoute space) {
+        macro(mod::Macro1, tone);
+        macro(mod::Macro2, motion);
+        macro(mod::Macro3, shape);
+        macro(mod::Macro4, space);
+    };
+    constexpr int filterA = mod::layerBase(0), filterB = mod::layerBase(1);
     // Leads keep the default wheel vibrato and thicken the stack as it rises.
     mod(1, FromWheel, ToDetune, .2f);
+    macros({mod::Cutoff, .23f}, {mod::Detune, .21f}, {mod::AmpRelease, .12f}, {mod::Delay, .26f});
     add("First Light", "Lead");
     p[osc(1) + Enabled] = 1;
     p[osc(1) + Gain] = .32f;
@@ -54,6 +70,7 @@ inline auto makePrograms() {
     p[layer(0) + Cutoff] = .91f;
     p[Echo] = .27f;
     p[Reverb] = .28f;
+    macros({mod::Resonance, .33f}, {mod::Detune, .22f}, {mod::AmpRelease, .12f}, {mod::Delay, .25f});
     add("Northern Line", "Lead");
     p[Mode] = 2;
     p[Glide] = .47f;
@@ -73,6 +90,8 @@ inline auto makePrograms() {
     p[layer(1) + Env] = .35f;
     mod(1, FromWheel, ToCutoff, .12f);
     mod(2, FromWheel, awakth::mod::FilterBalance, .45f);
+    macros({mod::FilterBalance, .55f}, {mod::Glide, .23f}, {mod::AmpRelease, .12f},
+           {mod::Delay, .25f});
     add("Overcurrent", "Hard lead");
     p = initial();
     p[osc(0) + Reset] = 1;
@@ -87,6 +106,7 @@ inline auto makePrograms() {
     p[Feedback] = .49f;
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromVelocity, ToCutoff, .06f);
+    macros({mod::Cutoff, .26f}, {mod::Detune, .22f}, {mod::AmpDecay, .12f}, {mod::Delay, .24f});
     add("Afterimage", "Pluck");
     p[osc(1) + Enabled] = 1;
     p[osc(1) + Wave] = 0;
@@ -97,6 +117,7 @@ inline auto makePrograms() {
     p[DelayPattern] = 5;
     p[Reverb] = .4f;
     p[PreDelay] = 35;
+    macros({mod::FmA, .26f}, {mod::Detune, .18f}, {mod::AmpDecay, .13f}, {mod::Reverb, .24f});
     add("Ice Bell", "Pluck");
     p[FmA] = 0;
     p[Arp] = 3;
@@ -107,6 +128,7 @@ inline auto makePrograms() {
     p[DelayPattern] = 3;
     p[DelaySwing] = .2f;
     p[PreDelay] = 25;
+    macros({mod::Cutoff, .24f}, {mod::Detune, .20f}, {mod::GateTime, .24f}, {mod::Delay, .24f});
     add("Slipstream", "Arp");
     p = initial();
     p[osc(1) + Enabled] = p[osc(2) + Enabled] = p[osc(3) + Enabled] = 1;
@@ -126,12 +148,15 @@ inline auto makePrograms() {
     p[Chorus] = .31f;
     mod(0, FromWheel, ToCutoff, .25f);
     mod(1, FromLfo2, ToCutoff, .21f);
+    macros({mod::Cutoff, .26f}, {mod::RouteDepth + 1, .31f}, {mod::AmpAttack, -.15f},
+           {mod::Reverb, .26f});
     add("Polar Drift", "Pad");
     p[Trance] = .95f;
     p[Step + 2] = p[Step + 6] = p[Step + 11] = p[Step + 14] = 0;
     p[layer(0) + Attack] = .42f;
     p[Phaser] = .31f;
     p[Reverb] = .24f;
+    macros({mod::Cutoff, .24f}, {mod::GateMix, -.75f}, {mod::GateTime, .25f}, {mod::Delay, .26f});
     add("Night Ferry", "Gate");
 
     // Breakdown supersaw: nine-voice stacks an octave apart over a filtered sub-octave.
@@ -174,6 +199,7 @@ inline auto makePrograms() {
     p[Bass] = -2;
     p[Treble] = 2;
     p[Comp] = .1f;
+    macros({mod::Cutoff, .27f}, {mod::Detune, .20f}, {mod::AmpAttack, -.19f}, {mod::Reverb, .25f});
     add("Breakdown Supersaw", "Pad");
 
     // Pulse body, a triangle octave and a quiet breath of noise above 400 Hz.
@@ -227,6 +253,8 @@ inline auto makePrograms() {
     p[Treble] = 3;
     p[Comp] = .1f;
     p[Master] = -4;
+    macros({mod::oscBase(3) + mod::OscLevel, .17f}, {mod::RouteDepth + 1, .25f},
+           {mod::AmpAttack, -.18f}, {mod::Reverb, .23f});
     add("Glass Shimmer", "Pad");
 
     // Resonant saws swept in series through LP24 into HP12 in contrary motion, plus a slow phaser.
@@ -259,6 +287,8 @@ inline auto makePrograms() {
     p[Echo] = .12f;
     p[Reverb] = .45f;
     p[Tail] = .78f;
+    macros({filterA + mod::Cutoff, .22f}, {mod::Rate2, .35f}, {mod::AmpAttack, -.18f},
+           {mod::Reverb, .25f});
     add("Filter Sweep", "Pad");
 
     // Low, driven and closed. The sine sub-octave and a wide pulse keep it warm.
@@ -303,6 +333,7 @@ inline auto makePrograms() {
     p[Air] = .3f;
     p[Treble] = -2;
     p[Comp] = .15f;
+    macros({mod::Cutoff, .25f}, {mod::Detune, .22f}, {mod::AmpAttack, -.18f}, {mod::Reverb, .26f});
     add("Dark Saws", "Pad");
 
     // Parallel band-pass formants near 800 Hz and 1.25 kHz, no key tracking.
@@ -337,6 +368,8 @@ inline auto makePrograms() {
     p[Tail] = .84f;
     p[Air] = .55f;
     p[Comp] = .15f;
+    macros({mod::FilterBalance, .55f}, {mod::RouteDepth + 3, .37f}, {mod::AmpAttack, -.16f},
+           {mod::Reverb, .23f});
     add("Vowel Choir", "Pad");
 
     // Quarter-note pump from the trance gate. Gate 100% keeps each step open.
@@ -362,6 +395,7 @@ inline auto makePrograms() {
     p[Comp] = .2f;
     p[Master] = -3;
     mod(0, FromWheel, ToCutoff, .25f);
+    macros({mod::Cutoff, .24f}, {mod::GateMix, -.65f}, {mod::AmpAttack, -.16f}, {mod::Reverb, .24f});
     add("Sidechain Pump", "Pad");
 
     p = initial();
@@ -374,6 +408,7 @@ inline auto makePrograms() {
     p[Reverb] = .42f;
     p[PreDelay] = 35;
     p[Division] = 6;
+    macros({mod::Saturation, .32f}, {mod::Chorus, .29f}, {mod::AmpAttack, -.23f}, {mod::Delay, .25f});
     add("Vesper", "Keys");
     p = initial();
     p[osc(0) + Unison] = 9;
@@ -386,6 +421,7 @@ inline auto makePrograms() {
     p[layer(0) + Cutoff] = .97f;
     dry();
     mod(0, FromWheel, ToDetune, .2f);
+    macros({mod::Cutoff, -.40f}, {mod::Detune, .19f}, {mod::AmpRelease, .13f}, {mod::Reverb, .27f});
     add("Wide Awake", "Dry stack");
     p = initial();
     p[osc(0) + Unison] = 1;
@@ -393,6 +429,8 @@ inline auto makePrograms() {
     p[layer(0) + Drive] = 0;
     p[Chorus] = p[Echo] = p[Reverb] = p[Comp] = p[Treble] = 0;
     p[layer(0) + Sustain] = 1;
+    macros({mod::Saturation, .34f}, {mod::Chorus, .30f}, {mod::AmpRelease, .14f},
+           {mod::Reverb, .26f});
     add("Init Saw", "Utility");
 
     p = initial();
@@ -420,6 +458,7 @@ inline auto makePrograms() {
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromVelocity, ToCutoff, .06f);
     mod(2, FromWheel, ToResonance, .25f);
+    macros({mod::Cutoff, .23f}, {mod::Detune, .24f}, {mod::AmpRelease, .19f}, {mod::Reverb, .16f});
     add("Square Pluck", "Bass");
 
     // Trance basses sound an octave below the played key. Mono modes retrigger cleanly
@@ -456,6 +495,7 @@ inline auto makePrograms() {
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromVelocity, ToCutoff, .06f);
     mod(2, FromWheel, ToResonance, .2f);
+    macros({mod::Cutoff, .24f}, {mod::Vibrato, .27f}, {mod::FilterDecay, .14f}, {mod::Reverb, .14f});
     add("Rolling 16ths", "Bass");
 
     // Rolling line with a resonant zap: a very short filter envelope into high resonance.
@@ -490,6 +530,7 @@ inline auto makePrograms() {
     mod(0, FromWheel, ToCutoff, .15f);
     mod(1, FromVelocity, ToCutoff, .06f);
     mod(2, FromWheel, ToResonance, .2f);
+    macros({mod::Cutoff, .21f}, {mod::Vibrato, .29f}, {mod::FilterDecay, .17f}, {mod::Reverb, .15f});
     add("Resonant 16ths", "Bass");
 
     // The filter envelope also bends the pitch down from about two and a half semitones: a knock.
@@ -522,6 +563,8 @@ inline auto makePrograms() {
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromFilterEnv, ToPitch, .2f);
     mod(2, FromVelocity, ToCutoff, .05f);
+    macros({mod::Cutoff, .23f}, {mod::RouteDepth + 1, .20f}, {mod::AmpDecay, .15f},
+           {mod::Reverb, .14f});
     add("Pitch Drop Pluck", "Bass");
 
     // Narrow saw body with a sine sub, and an octave-up bite on B that dies away quickly.
@@ -569,6 +612,7 @@ inline auto makePrograms() {
     p[Master] = 4;
     mod(0, FromWheel, ToCutoff, .25f);
     mod(1, FromVelocity, ToCutoff, .06f);
+    macros({mod::Cutoff, .24f}, {mod::Detune, .24f}, {mod::AmpRelease, .14f}, {mod::Reverb, .16f});
     add("Offbeat 8ths", "Bass");
 
     // Offbeat saw and pulse with a resonant "wow" from a quarter-second filter envelope.
@@ -605,6 +649,7 @@ inline auto makePrograms() {
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromVelocity, ToCutoff, .06f);
     mod(2, FromWheel, ToResonance, .2f);
+    macros({mod::Cutoff, .22f}, {mod::Detune, .22f}, {mod::FilterDecay, .16f}, {mod::Reverb, .16f});
     add("Resonant Offbeat", "Bass");
 
     // Driven saw and pulse stacks through serial HP24 (sub cut around 135 Hz) into a
@@ -651,6 +696,8 @@ inline auto makePrograms() {
     p[Master] = 4;
     mod(0, FromWheel, awakth::mod::layerBase(1) + awakth::mod::Cutoff, .24f);
     mod(1, FromVelocity, awakth::mod::layerBase(1) + awakth::mod::Cutoff, .08f);
+    macros({filterB + mod::Cutoff, .25f}, {mod::Detune, .24f}, {filterB + mod::FilterDecay, .17f},
+           {mod::Reverb, .20f});
     add("Mid Layer", "Bass");
 
     // Full key tracking holds the resonant peak on the fourth harmonic of every note, so
@@ -677,6 +724,7 @@ inline auto makePrograms() {
     p[Comp] = .3f;
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromWheel, ToResonance, .25f);
+    macros({mod::Cutoff, .21f}, {mod::Glide, .20f}, {mod::AmpRelease, .13f}, {mod::Reverb, .16f});
     add("Resonant Mid", "Bass");
 
     // Wide saw stacks an octave apart over a mono, unfiltered sine sub on B. Legato slides.
@@ -715,6 +763,8 @@ inline auto makePrograms() {
     p[Master] = -3;
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromWheel, ToDetune, .2f);
+    macros({filterA + mod::Cutoff, .25f}, {mod::Detune, .23f}, {mod::AmpRelease, .13f},
+           {mod::Reverb, .15f});
     add("Supersaw Bass", "Bass");
 
     // Two detuned saw pairs beat against each other above a clean, unfiltered sine sub.
@@ -763,6 +813,8 @@ inline auto makePrograms() {
     p[Tone] = .45f;
     p[Treble] = 0;
     p[Comp] = .3f;
+    macros({filterA + mod::Cutoff, .25f}, {mod::Rate2, .36f}, {mod::AmpRelease, .13f},
+           {mod::Reverb, .16f});
     add("Detuned Reese", "Bass");
 
     // Reset sine with a little triangle, saturated before a 12 dB low-pass. The wheel opens
@@ -807,6 +859,8 @@ inline auto makePrograms() {
     p[Comp] = .2f;
     p[Master] = -1;
     mod(0, FromWheel, ToCutoff, .6f);
+    macros({filterB + mod::Cutoff, .50f}, {mod::Glide, .35f}, {mod::AmpRelease, .13f},
+           {mod::Reverb, .16f});
     add("Clean Sub", "Bass");
 
     // At pitch, resonant and legato: overlapping notes slide, velocity accents open the filter.
@@ -844,6 +898,8 @@ inline auto makePrograms() {
     p[Distortion] = .3f;
     p[Tone] = .55f;
     p[Comp] = .25f;
+    macros({filterA + mod::Cutoff, .24f}, {mod::Glide, .23f}, {filterA + mod::FilterDecay, .16f},
+           {mod::Delay, .16f});
     add("Acid Slide", "Bass");
 
     // Sequenced basses: hold notes and the arpeggiator or trance gate plays the line. Each
@@ -884,6 +940,7 @@ inline auto makePrograms() {
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromVelocity, ToCutoff, .08f);
     mod(2, FromWheel, ToResonance, .15f);
+    macros({mod::Cutoff, .22f}, {mod::Vibrato, .28f}, {mod::GateTime, .24f}, {mod::Reverb, .15f});
     add("Arp Roller", "Arp bass");
 
     // Up two octaves: kick, octave, root, octave in every beat. The root carries the accent.
@@ -903,6 +960,7 @@ inline auto makePrograms() {
     for (int n = 0; n < 16; ++n)
         p[Step + n] = n % 3 == 0 ? 0 : n % 3 == 1 ? 1 : .8f;
     p[Master] = 6;
+    macro(mod::Macro3, {mod::GateTime, .25f});
     add("Triplet Roller", "Arp bass");
 
     // Offbeat eighths from a held note, with the first offbeat of each bar accented.
@@ -912,6 +970,7 @@ inline auto makePrograms() {
     p[Gate] = .7f;
     for (int n = 0; n < 16; ++n)
         p[Step + n] = n % 2 == 0 ? 0 : n % 8 == 1 ? 1 : .8f;
+    macro(mod::Macro3, {mod::GateTime, .25f});
     add("Arp Offbeat", "Arp bass");
 
     // Hold a chord: up and down over two octaves in sixteenths, with accents and rests in a
@@ -926,6 +985,8 @@ inline auto makePrograms() {
                                 .55f, 1,    .55f, 0, .55f, .9f,  .55f, .55f};
     for (int n = 0; n < 16; ++n)
         p[Step + n] = acid[n];
+    macro(mod::Macro2, {mod::GateMix, .56f});
+    macro(mod::Macro3, {mod::GateTime, .28f});
     add("Acid Sequence", "Arp bass");
 
     // The trance gate chops a held reese in sixteenths without restarting its envelopes.
@@ -937,6 +998,8 @@ inline auto makePrograms() {
         p[Step + n] = n % 4 == 0 ? 0 : n % 4 == 1 ? 1 : n % 4 == 2 ? .75f : .9f;
     p[Reverb] = 0;
     p[Master] = -3;
+    macro(mod::Macro2, {mod::GateMix, -.70f});
+    macro(mod::Macro3, {mod::GateTime, .26f});
     add("Gated Reese", "Gate bass");
 
     // Sidechain-style pump in 1/32 steps: eight smaller steps per beat keep the bass from clicking.
@@ -948,6 +1011,7 @@ inline auto makePrograms() {
     for (int n = 0; n < 16; ++n)
         p[Step + n] = pump[n % 8];
     p[Master] = -1;
+    macro(mod::Macro2, {mod::GateMix, -.65f});
     add("Pumping Supersaw", "Gate bass");
 
     // Shorter variations from the envelope auditions. Keep the original program indices.
@@ -994,6 +1058,7 @@ inline auto makePrograms() {
     mod(1, FromWheel, ToCutoff, .1f);
     mod(2, FromPressure, ToVibrato, .4f);
     p[Master] = -2;
+    macros({mod::PulseWidth, .32f}, {mod::Glide, .22f}, {mod::AmpRelease, .13f}, {mod::Delay, .24f});
     add("Glide Square", "Lead");
 
     // Supersaw chord hit: the amp falls to silence in about 400 ms even when held.
@@ -1031,6 +1096,7 @@ inline auto makePrograms() {
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromVelocity, ToCutoff, .06f);
     p[Master] = -3;
+    macros({mod::Cutoff, .24f}, {mod::Detune, .20f}, {mod::AmpDecay, .13f}, {mod::Reverb, .24f});
     add("Chord Stab", "Stab");
 
     // Hold a chord: up three octaves in sixteenths, accented on each beat, into a dotted echo.
@@ -1061,6 +1127,7 @@ inline auto makePrograms() {
     p[PreDelay] = 30;
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromVelocity, ToCutoff, .08f);
+    macros({mod::Cutoff, .24f}, {mod::Detune, .23f}, {mod::GateTime, .29f}, {mod::Delay, .25f});
     add("Climbing Arp", "Arp");
 
     // Syncopated sixteenth gate on bright supersaw chords. Parallel LP24 + HP12 filters
@@ -1096,6 +1163,8 @@ inline auto makePrograms() {
     p[Comp] = .2f;
     mod(0, FromWheel, ToCutoff, .15f);
     mod(1, awakth::mod::StepValue, awakth::mod::FilterBalance, .5f);
+    macros({mod::FilterBalance, .48f}, {mod::GateMix, -.68f}, {mod::GateTime, .28f},
+           {mod::Delay, .24f});
     add("Gated Supersaw", "Gate");
 
     // Hold one note for a four-bar riser at 138 BPM. Noise opens through a resonant low-pass
@@ -1139,12 +1208,14 @@ inline auto makePrograms() {
     p[Air] = .8f;
     p[Comp] = .2f;
     p[Master] = 0;
+    macros({filterA + mod::Cutoff, .30f}, {mod::RouteDepth + 2, .43f}, {mod::AmpRelease, .13f},
+           {mod::Delay, .25f});
     add("Noise Riser", "FX");
 
     // Four-bar euphoric trance uplifter: stereo noise, supersaw and fifth pulse cascade
     // through serial HP24 -> BP12 while the filter envelope accelerates LFO 1 flutter,
     // deepens its route depth, shifts filter balance and sweeps pitch up an octave.
-    // Macro 1 brings in a 16th-note stutter gate.
+    // Motion brings in a 16th-note stutter gate.
     p = initial();
     p[osc(0) + Wave] = 5;
     p[osc(0) + Unison] = 5;
@@ -1207,7 +1278,6 @@ inline auto makePrograms() {
     mod(7, FromLfo2, ToPan, .42f);
     mod(8, awakth::mod::FilterA, awakth::mod::PhaserRate, .45f);
     mod(9, FromWheel, ToResonance, .25f);
-    mod(10, awakth::mod::Macro1, awakth::mod::GateMix, .85f);
     p[Velocity] = .2f;
     p[Distortion] = .18f;
     p[Tone] = .68f;
@@ -1225,11 +1295,13 @@ inline auto makePrograms() {
     p[Air] = .85f;
     p[Comp] = .25f;
     p[Master] = -2;
+    macros({filterB + mod::Cutoff, .26f}, {mod::GateMix, .85f}, {mod::AmpRelease, .13f},
+           {mod::Delay, .24f});
     add("Hyperion Uplifter", "FX");
 
     // Post-drop trance downlifter and impact sweep: sub-drop sine, noise wash and detuned
     // saw/pulse dive through parallel LP24 and resonant BP12 filters while LFO 1 decelerates
-    // across the fall and wobbles the filter balance. Macro 1 stretches the delay feedback.
+    // across the fall and wobbles the filter balance. Space stretches the delay feedback.
     p = initial();
     p[osc(0) + Wave] = 3;
     p[osc(0) + Unison] = 7;
@@ -1290,7 +1362,6 @@ inline auto makePrograms() {
     mod(6, awakth::mod::FilterA, awakth::mod::Saturation, .45f);
     mod(7, awakth::mod::Lfo1, awakth::mod::PulseWidth, .6f);
     mod(8, FromWheel, awakth::mod::FilterBalance, .5f);
-    mod(9, awakth::mod::Macro1, awakth::mod::Feedback, .4f);
     p[Velocity] = .25f;
     p[Distortion] = .22f;
     p[Tone] = .52f;
@@ -1308,6 +1379,8 @@ inline auto makePrograms() {
     p[Air] = .74f;
     p[Comp] = .28f;
     p[Master] = -2;
+    macros({mod::Cutoff, .27f}, {mod::RouteDepth + 3, .30f}, {mod::AmpDecay, -.15f},
+           {mod::Feedback, .34f});
     add("Gravity Downlifter", "FX");
 
     // Psy-trance morphing FX and rhythmic laser texture: a 12-step polymetric loop and
@@ -1385,7 +1458,6 @@ inline auto makePrograms() {
     mod(8, FromWheel, awakth::mod::RouteDepth + 3, .6f);
     mod(9, awakth::mod::NoteAge, awakth::mod::Phaser, .55f);
     mod(10, awakth::mod::StepRamp, awakth::mod::DelayTime, .12f);
-    mod(11, awakth::mod::Macro1, awakth::mod::GateMix, .45f);
     p[Velocity] = .3f;
     p[Distortion] = .24f;
     p[Tone] = .62f;
@@ -1404,6 +1476,7 @@ inline auto makePrograms() {
     p[Air] = .82f;
     p[Comp] = .22f;
     p[Master] = -2;
+    macros({mod::FmA, .23f}, {mod::GateMix, .45f}, {mod::GateTime, .24f}, {mod::Delay, .24f});
     add("Psychedelic Morph", "FX");
 
     return result;

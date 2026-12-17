@@ -45,9 +45,16 @@ std::string macroSummary(int n) const {
     }
     if (!routes)
         return "Unassigned";
-    if (routes == 1)
-        return display(destination, p[destination]);
-    return std::to_string(routes) + " routes";
+    if (routes > 1)
+        return std::to_string(routes) + " routes";
+    const int target = int(p[destination]);
+    if (mod::depthTarget(target)) {
+        const int controlled = route(target - mod::RouteDepth);
+        const int underlying = int(p[controlled + 1]);
+        if (p[controlled] != mod::Off && !mod::depthTarget(underlying))
+            return mod::labels[underlying] + " Depth";
+    }
+    return mod::labels[target];
 }
 void matrix() {
     routeColumn(9, 0);
