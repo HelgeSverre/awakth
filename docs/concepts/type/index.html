@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Awakth · Type preview</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#eae4d7;background:#111}
+body{margin:0;min-height:100dvh;display:grid;align-items:center}
+main{width:min(96%,1480px,calc((100dvh - 136px)*1.613));min-width:min(700px,96%);margin:10px auto}
+header,footer,label{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,footer{justify-content:space-between;gap:10px}
+strong{font-size:15px;letter-spacing:1px;color:#ffdb9e}
+select{font:inherit;background:#242424;color:#fff6e5;padding:6px 8px;border:1px solid #484540;border-radius:4px}
+figure{position:relative;aspect-ratio:1200/744;margin:14px 0}
+img{width:100%;position:absolute;inset:0}
+#logo{width:11%}
+a{color:#ecc690}footer{color:#beb8ae;font-size:13px}
+</style><main>
+<header><strong id="code"></strong><label>Wordmark <select id="mark"></select></label><label>Interface <select id="body"></select></label><a href="type.png">All samples</a></header>
+<figure><img id="panel" alt="Synth controls"><img id="logo" alt="Awakth"></figure>
+<footer><span>Choose a letter and a number. Hold Space to compare with Inter.</span><span>A + 1 is the current design.</span></footer></main>
+<script>
+const $=s=>document.getElementById(s),marks=['Inter','Chakra Petch Italic','Russo One','Syncopate','Unbounded','Barlow Condensed Italic','Zen Dots','D-DIN Expanded','Audiowide','Saira Stencil One','Space Grotesk','Cinzel'],faces=['Inter','IBM Plex Sans Condensed','D-DIN','Chakra Petch','Space Grotesk','Barlow Semi Condensed','Figtree'];
+const choose=(id,opts,c)=>opts.forEach((o,i)=>{const v=String.fromCharCode(i+c);$(id).add(new Option(v+'   '+o,v))});
+choose('mark',marks,65);choose('body',faces,49);
+const start=/^#[A-L][1-7]$/.test(location.hash)?location.hash.slice(1):'D2';
+$('mark').value=start[0];$('body').value=start[1];
+function draw(peek=false){
+ const m=peek?'A':$('mark').value, f=peek?'1':$('body').value;
+ $('panel').src=f+'.png'; $('logo').src=m+'.png';$('code').textContent=m+' + '+f;
+}
+for(const s of document.querySelectorAll('select'))s.onchange=()=>{s.blur();draw();location.hash=$('mark').value+$('body').value};
+addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='SELECT')return;
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)draw(true);return}
+ if(/^[a-l]$/i.test(e.key))$('mark').value=e.key.toUpperCase();
+ else if(/^[1-7]$/.test(e.key))$('body').value=e.key;
+ else return;
+ draw();location.hash=$('mark').value+$('body').value;
+});
+addEventListener('keyup',e=>{if(e.code==='Space')draw()});addEventListener('blur',()=>draw());draw();
+</script></html>

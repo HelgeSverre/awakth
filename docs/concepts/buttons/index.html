@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Awakth · Button styles</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#eae4d7;background:#100f0e}
+body{margin:0;min-height:100dvh;display:grid;align-items:center}
+main{width:min(94%,1400px,calc((100dvh - 154px)*1.613));min-width:min(580px,96%);margin:16px auto}
+header,footer,nav{display:flex;align-items:center;flex-wrap:wrap}
+header,footer{gap:10px 22px;justify-content:space-between}
+h1{font-size:16px;letter-spacing:.14em;margin:0;font-weight:700}
+button{color:#b9b5aa;background:none;font:inherit;border:0;border-bottom:2px solid transparent;padding:11px 11px 9px;cursor:pointer}
+button:hover{color:white}button:focus-visible{outline:2px solid #e5b879}
+button[aria-pressed=true]{color:#fff8eb;border-color:#ee5c39}
+nav button{font-weight:570}
+nav span{font-size:11px;color:#bfb6a2;margin-right:.35em}
+nav button[aria-pressed=true] span{color:#eab979}
+label{display:flex;align-items:center;gap:8px;color:#cec6b8;cursor:pointer;font-size:13px}
+input{accent-color:#dcb378}
+figure{margin:14px 0 16px;position:relative;aspect-ratio:1200/744;background:#171716}
+figure img{display:block;width:100%;height:auto;position:absolute;inset:0;visibility:hidden}
+figure img.live{visibility:visible}
+footer{font-size:13px;line-height:1.45}footer span{color:#a29c90}
+a{color:#dfc79e;text-underline-offset:4px}
+@media(max-width:860px){header{gap:9px}nav{width:100%;order:2;justify-content:space-between}button{padding-inline:3px;font-size:13px}footer{font-size:12px}}
+@media(max-width:420px){nav span{display:none}}
+</style>
+<main>
+<header>
+<h1>AWAKTH</h1>
+<nav aria-label="Button style">
+<button aria-pressed="false">Current</button>
+<button aria-pressed="false"><span>A</span> Console</button>
+<button aria-pressed="true"><span>B</span> Ivory</button>
+<button aria-pressed="false"><span>C</span> Silkscreen</button>
+</nav>
+<label><input type="checkbox">Arp + filter link</label>
+</header>
+<figure aria-label="Awakth editor preview">
+<img src="current.png" alt="Current buttons">
+<img src="A-console.png" alt="Console buttons with recessed lamps">
+<img class="live" src="B-ivory.png" alt="Ivory selectors and underlined page tabs">
+<img src="C-print.png" alt="Silkscreen labels and red indicators">
+<img src="current-arp.png" alt="Current buttons with arpeggiator on">
+<img src="A-console-arp.png" alt="Console with arpeggiator on">
+<img src="B-ivory-arp.png" alt="Ivory with arpeggiator on">
+<img src="C-print-arp.png" alt="Silkscreen with arpeggiator on">
+</figure>
+<footer><span>Use A, B or C to switch styles. Hold Space to see the current buttons.</span>
+<a href="comparison.png">Compare all four</a></footer>
+</main>
+<script>
+const views=[...document.images], controls=[...document.querySelectorAll('nav button')], state=document.querySelector('input');
+let selected=2, peek=false;
+function update(){
+ const shown=peek?0:selected;
+ controls.forEach((b,i)=>b.setAttribute('aria-pressed',i===shown));
+ views.forEach((image,i)=>image.classList.toggle('live', i===shown+(state.checked?4:0)));
+}
+controls.forEach((b,i)=>b.onclick=()=>{selected=i;update()});
+state.onchange=update;
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.code==='Space' && e.target!==state){e.preventDefault();peek=true}
+ else if(['KeyA','KeyB','KeyC','Digit0'].includes(e.code)) selected=['Digit0','KeyA','KeyB','KeyC'].indexOf(e.code);
+ else if(e.key==='ArrowLeft'||e.key==='ArrowRight') selected=(selected+(e.key==='ArrowLeft'?3:1))%4;
+ else return;
+ update();
+});
+function restore(){peek=false;update()}
+addEventListener('keyup',e=>{if(e.code==='Space')restore()});
+addEventListener('blur',restore);
+update();
+</script>
+</html>
