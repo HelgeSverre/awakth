@@ -2,6 +2,7 @@
 #include "Engine.hpp"
 #include "EnvelopeEdit.hpp"
 #include "Layout.hpp"
+#include "ProgramMenu.hpp"
 #include "Programs.hpp"
 #include "Tail.hpp"
 #include <chrono>
@@ -200,12 +201,10 @@ void schema() {
         CHECK(std::abs(s.value(s.norm(s.def)) - s.def) < .0001f);
     }
     std::set<std::string> titles;
-    int run = 0;
     for (auto &prog : programs) {
         CHECK(prog.name && prog.kind && titles.insert(prog.name).second);
-        // Each column of the program menu must fit the window.
-        run = prog.column ? 1 : run + 1;
-        CHECK(run <= menuRows);
+        // A kind outside every menu group would hide the program.
+        CHECK(programGroup(prog) >= 0);
         for (int i = 0; i < Count; ++i) {
             CHECK(specs[i].clamp(prog.patch[i]) == prog.patch[i]);
             CHECK(!display(i, prog.patch[i]).empty());
@@ -242,6 +241,32 @@ void alias() {
     CHECK(power[1] > 0 && power[1] < power[0] * .12);
     std::cout << "High saw out-of-harmonic power reduction " << 10 * std::log10(power[0] / power[1])
               << " dB\n";
+}
+void programMenuLayout() {
+    const auto lines = programMenu();
+    std::vector<int> seen(programs.size());
+    std::vector<int> order;
+    for (const auto &line : lines)
+        if (line.program >= 0) {
+            ++seen[line.program];
+            order.push_back(line.program);
+        }
+    for (int count : seen)
+        CHECK(count == 1);
+    // Each column fits the window and the menu fits beside the header's program name.
+    for (float height : programColumnHeights(lines))
+        CHECK(height <= H - 10);
+    CHECK(290 * programColumnHeights(lines).size() <= W - 16);
+    // A variation follows its original.
+    auto at = [&](const char *name) {
+        for (size_t i = 0; i < order.size(); ++i)
+            if (std::string(programs[order[i]].name) == name)
+                return int(i);
+        return -1;
+    };
+    CHECK(at("First Light Tight") == at("First Light") + 1);
+    CHECK(at("Afterimage Short") == at("Afterimage") + 1);
+    CHECK(at("Polar Drift Fast") == at("Polar Drift") + 1);
 }
 void presets() {
     Engine e;
@@ -671,6 +696,7 @@ int main() {
     envelopeTiming();
     computerKeyboard();
     alias();
+    programMenuLayout();
     presets();
     modWheel();
     pitchAndWidth();

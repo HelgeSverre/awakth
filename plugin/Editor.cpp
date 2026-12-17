@@ -1,6 +1,7 @@
 #include "Application.hpp"
 #include "ComputerKeyboard.hpp"
 #include "EnvelopeEdit.hpp"
+#include "ProgramMenu.hpp"
 #include "Programs.hpp"
 #include "Shared.hpp"
 #include "Surface.hpp"
@@ -605,57 +606,70 @@ class Editor final : public Surface {
     }
     static constexpr int bank = Count;
     static constexpr Rect programBrowser{172, 9, 359, 39};
-    // The program bank starts a column where a program asks for one. Other lists wrap into
-    // balanced columns when they are taller than the window.
-    bool wraps(int i, int rows) const {
-        return i > 0 && (menu == bank ? programs[i].column : i % rows == 0);
-    }
-    void list() {
-        hits.clear();
-        box({0, 0, W, H}, fade(blackInk, .47f));
-        if (menu != bank && specs[menu].options == mod::sources)
-            return sourceList();
-        if (menu != bank && specs[menu].options == mod::destinations.data())
-            return destinationList();
-        int lo = menu == bank ? 0 : int(specs[menu].lo);
-        int count = menu == bank ? int(programs.size()) : int(specs[menu].hi + 1) - lo;
-        int columns = (count + menuRows - 1) / menuRows, rows = (count + columns - 1) / columns;
-        if (menu == bank) {
-            columns = 1;
-            rows = 0;
-            for (int i = 0, run = 0; i < count; ++i) {
-                if (wraps(i, rows)) {
-                    ++columns;
-                    run = 0;
-                }
-                rows = std::max(rows, ++run);
-            }
-        }
-        float column = menu == bank ? 290 : std::max(152.f, anchor.w);
-        float w = column * columns, h = 29 * rows + 12;
+    // Place a menu of the given size below its anchor, or above it when it does not fit.
+    Rect menuBox(float w, float h) const {
         float x = std::clamp(anchor.cx() - w / 2, 8.f, W - w - 8), y = anchor.y + anchor.h + 5;
         if (y + h > H)
             y = std::max(5.f, anchor.y - h - 5);
-        Rect r{x, y, w, h};
+        return {x, y, w, h};
+    }
+    void menuRow(Rect row, bool active, const std::string &name, int id) {
+        if (row.has(mx, my) || active)
+            box(row, fade(f.light, row.has(mx, my) ? .26f : .12f));
+        label(row.x + 10, row.cy(), name, 13, active ? f.light : white, ALIGN_LEFT);
+        add(row, Kind::Item, id);
+    }
+    // The programs by category, one heading per group (see ProgramMenu.hpp).
+    void programList() {
+        static const auto lines = programMenu();
+        static const auto heights = programColumnHeights(lines);
+        constexpr float column = 290;
+        const Rect r =
+            menuBox(column * heights.size(), *std::max_element(heights.begin(), heights.end()));
+        glass(r);
+        edge(r, f.edge);
+        for (size_t c = 1; c < heights.size(); ++c)
+            line(r.x + column * c, r.y + 10, r.x + column * c, r.y + r.h - 10, f.edge);
+        std::vector<float> top(heights.size(), r.y + 6);
+        for (const auto &l : lines) {
+            const float left = r.x + column * l.column;
+            float &y = top[l.column];
+            if (l.program < 0) {
+                label(left + 16, y + 18, programGroups[l.group].heading, 12, f.sub, ALIGN_LEFT, true,
+                      .6f);
+                y += menuHeading;
+                continue;
+            }
+            const Rect row{left + 6, y, column - 12, 28};
+            y += menuItem;
+            menuRow(row, l.program == program, programs[l.program].name, l.program);
+            if (showsKind(l.group))
+                label(left + column - 16, row.cy(), programs[l.program].kind, 11, silver,
+                      ALIGN_RIGHT);
+        }
+    }
+    // Other lists wrap into balanced columns when they are taller than the window.
+    void list() {
+        hits.clear();
+        box({0, 0, W, H}, fade(blackInk, .47f));
+        if (menu == bank)
+            return programList();
+        if (specs[menu].options == mod::sources)
+            return sourceList();
+        if (specs[menu].options == mod::destinations.data())
+            return destinationList();
+        int lo = int(specs[menu].lo), count = int(specs[menu].hi + 1) - lo;
+        int columns = (count + menuRows - 1) / menuRows, rows = (count + columns - 1) / columns;
+        float column = std::max(152.f, anchor.w);
+        const Rect r = menuBox(column * columns, 29 * rows + 12);
         glass(r);
         edge(r, f.edge);
         for (int c = 1; c < columns; ++c)
-            line(x + column * c, y + 10, x + column * c, y + h - 10, f.edge);
-        for (int i = 0, c = 0, n = 0; i < count; ++i, ++n) {
-            if (wraps(i, rows)) {
-                ++c;
-                n = 0;
-            }
-            float left = x + column * c;
-            Rect row{left + 6, y + 6 + 29 * n, column - 12, 28};
-            bool active = i + lo == (menu == bank ? program : int(p[menu]));
-            if (row.has(mx, my) || active)
-                box(row, fade(f.light, row.has(mx, my) ? .26f : .12f));
-            std::string name = menu == bank ? programs[i].name : display(menu, i + lo);
-            label(left + 16, row.cy(), name, 13, active ? f.light : white, ALIGN_LEFT);
-            if (menu == bank)
-                label(left + column - 16, row.cy(), programs[i].kind, 11, silver, ALIGN_RIGHT);
-            add(row, Kind::Item, i + lo);
+            line(r.x + column * c, r.y + 10, r.x + column * c, r.y + r.h - 10, f.edge);
+        for (int i = 0; i < count; ++i) {
+            const float left = r.x + column * (i / rows);
+            menuRow({left + 6, r.y + 6 + 29 * (i % rows), column - 12, 28}, i + lo == int(p[menu]),
+                    display(menu, i + lo), i + lo);
         }
     }
     void onNanoDisplay() override {

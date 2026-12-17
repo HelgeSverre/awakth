@@ -3,20 +3,14 @@
 namespace awakth {
 struct Program {
     const char *name;
-    const char *kind;
+    const char *kind; // Selects the program's group in the menu (plugin/ProgramMenu.hpp).
     Patch patch;
-    bool column = false; // Starts a new column in the program menu.
 };
 inline auto makePrograms() {
     std::array<Program, 44> result{};
     int count = 0;
-    bool split = false;
     Patch p = initial();
-    auto add = [&](const char *name, const char *kind) {
-        result[count++] = {name, kind, p, split};
-        split = false;
-    };
-    auto column = [&] { split = true; };
+    auto add = [&](const char *name, const char *kind) { result[count++] = {name, kind, p}; };
     // Start from an earlier program's sound.
     auto from = [&](const std::string &name) {
         p = initial();
@@ -373,7 +367,6 @@ inline auto makePrograms() {
     p[layer(0) + Sustain] = 1;
     add("Init Saw", "Utility");
 
-    column();
     p = initial();
     p[osc(0) + Wave] = 2;
     p[osc(0) + Tune] = -12;
@@ -802,8 +795,7 @@ inline auto makePrograms() {
     add("Acid Slide", "Bass");
 
     // Sequenced basses: hold notes and the arpeggiator or trance gate plays the line. Each
-    // reuses a playable bass voice from the previous column.
-    column();
+    // reuses a playable bass voice from above.
     // Hold a note and the arpeggiator rolls it in sixteenths, skipping each downbeat for the kick.
     p = initial();
     p[osc(0) + Unison] = 1;
@@ -917,9 +909,8 @@ inline auto makePrograms() {
     p[layer(0) + Attack] = p[layer(1) + Attack] = timeFromMs(380);
     add("Polar Drift Fast", "Pad");
 
-    // A lead, stab, arp, gate and riser, appended in their own column to keep program indices.
+    // A lead, stab, arp, gate and riser, appended at the end to keep program indices.
     // Mono pulse lead with portamento over a square an octave down. Aftertouch adds vibrato too.
-    column();
     p = initial();
     p[osc(0) + Wave] = 2;
     p[osc(0) + Unison] = 3;
