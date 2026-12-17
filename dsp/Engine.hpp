@@ -33,6 +33,13 @@ struct Lfo {
     }
 };
 
+struct LiveFilter {
+    float cutoff[2]{.8f, .64f};
+    float resonance[2]{.19f, .19f};
+    float balance = 0;
+    bool active = false;
+};
+
 class Engine {
     struct Key {
         int note = 0, channel = 0;
@@ -64,6 +71,7 @@ class Engine {
     Rack rack;
     Patch p = initial(), target = p, shared = p;
     mod::Shared sharedMod;
+    LiveFilter liveFilter{};
     int lastChannel = 0;
     bool alternate = false;
     float sr = 48000, beat = 48000 * 60 / 138.f, smoothing = .03f, gateLevel = 1;
@@ -88,7 +96,16 @@ class Engine {
             if (v.released != choice->released ? v.released : v.serial < choice->serial)
                 choice = &v;
         }
+        const bool legato = p[Mode] == 2 && choice->note >= 0 && !choice->released;
         choice->start(p, note, key.channel, key.velocity * scale, ++age, p[Mode] == 2);
+        if (!legato) {
+            for (int n = 0; n < 2; ++n) {
+                if (p[Lfo1Retrig + n] > 0) {
+                    lfos[n].phase = 0;
+                    lfos[n].hold = randomBipolar(lfos[n].rng);
+                }
+            }
+        }
         alternate = !alternate;
         choice->alternate = alternate ? 1.f : -1.f;
         counter = 0;
@@ -270,6 +287,21 @@ class Engine {
                 channels[voice.channel].read(in, p, voice.note);
                 voice.control(shared, sr, matrix, in);
             }
+        const Voice *focus = nullptr;
+        for (const auto &v : voices)
+            if (v.note >= 0 &&
+                (!focus || (focus->released != v.released ? !v.released : v.serial > focus->serial)))
+                focus = &v;
+        if (focus) {
+            liveFilter.active = true;
+            for (int n = 0; n < 2; ++n) {
+                liveFilter.cutoff[n] = focus->parts[n].liveCutoff;
+                liveFilter.resonance[n] = focus->parts[n].liveRes;
+            }
+            liveFilter.balance = focus->liveBalance;
+        } else {
+            liveFilter.active = false;
+        }
         rack.control(shared);
     }
 
@@ -299,6 +331,7 @@ class Engine {
         update(patch, 0);
         p = shared = target;
         sharedMod = {};
+        liveFilter = {};
         lastChannel = 0;
         alternate = false;
     }
@@ -410,6 +443,7 @@ class Engine {
         return rack.process(sum * (.31f * gateLevel), shared, beat, sharedMod.delayScale);
     }
     fx::Motion effectMotion() const { return rack.motion(); }
+    LiveFilter filterState() const { return liveFilter; }
     int voiceCount() const {
         int n = 0;
         for (auto &v : voices)

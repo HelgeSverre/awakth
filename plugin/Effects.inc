@@ -263,7 +263,7 @@ void effects() {
     static constexpr Module units[] = {
         {"SATURATION", Distortion, 2, {9, 65, 288, 187}}, {"PHASER", Phaser, 2, {307, 65, 288, 187}},
         {"CHORUS", Chorus, 2, {605, 65, 288, 187}},       {"EQUALIZER", Bass, 2, {903, 65, 288, 187}},
-        {"DELAY", Echo, 5, {9, 258, 500, 187}},           {"REVERB", Reverb, 3, {519, 258, 392, 187}},
+        {"DELAY", Echo, 5, {9, 258, 500, 187}},           {"REVERB", Reverb, 4, {519, 258, 392, 187}},
         {"COMPRESSOR", Comp, 1, {921, 258, 270, 187}}};
     static constexpr const char *titles[] = {"DRIVE", "TONE",   "MIX", "RATE",     "MIX",      "RATE",
                                              "BASS",  "TREBLE", "MIX", "DIVISION", "FEEDBACK", "DAMP",
@@ -287,10 +287,14 @@ void effects() {
                                       : Rect{r.x + 12, r.y + 32, r.w - 24, displayHeight};
         effectGraph(graph, unit.first, active);
         for (int k = 0; k < unit.count; ++k) {
-            const int id = unit.first == Echo && k == 4 ? DelaySwing : unit.first + k;
+            const int id = unit.first == Echo && k == 4     ? DelaySwing
+                           : unit.first == Reverb && k == 3 ? PreDelay
+                                                            : unit.first + k;
             const float x = compressor ? r.x + 214 : r.x + 7 + (r.w - 14) * (k + .5f) / unit.count;
             const float y = r.y + (compressor ? 104 : 140), radius = compressor ? 22 : 18;
-            const char *title = id == DelaySwing ? "SWING" : titles[id - Distortion];
+            const char *title = id == DelaySwing ? "SWING"
+                                : id == PreDelay ? "PRE"
+                                                 : titles[id - Distortion];
             label(x, y - radius - 18, title, 11.5f, f.ink);
             if (id == Division) {
                 divisionControl(x, y);

@@ -20,15 +20,15 @@ else()
     endif()
 endif()
 
-file(GLOB tests "${root}/tests/*_test.cpp")
+file(GLOB tests "${root}/tests/*_test.cpp" "${root}/tools/*.cpp")
 if(NOT tests)
-    message(FATAL_ERROR "warnings: no test source in ${root}/tests")
+    message(FATAL_ERROR "warnings: no source in ${root}/tests or ${root}/tools")
 endif()
 
 set(failed 0)
 foreach(test IN LISTS tests)
     execute_process(
-        COMMAND "${compiler}" -std=c++17 -Wall -Wextra -Wpedantic -Werror
+        COMMAND "${compiler}" -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Werror
                 -fsyntax-only
                 -I "${root}/plugin" -I "${root}/dsp" -I "${root}/tests"
                 "${test}"

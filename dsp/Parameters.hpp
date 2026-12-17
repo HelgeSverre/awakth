@@ -79,6 +79,11 @@ enum Id {
     DelaySwing,
     FilterRouting,
     FilterBalance,
+    PreDelay,
+    Lfo1Retrig,
+    Lfo2Retrig,
+    FmA,
+    FmB,
     Count
 };
 enum class Routing { Split, Parallel, Serial };
@@ -87,9 +92,11 @@ constexpr int route(int n) {
     return n < originalRoutes ? firstRoute + n * 3 : MoreRoutes + (n - originalRoutes) * 3;
 }
 using Patch = std::array<float, Count>;
-inline constexpr const char *waves[] = {"Sine", "Triangle", "Pulse", "Noise", "Saw"};
-inline constexpr const char *filters[] = {"LP 24", "LP 12", "BP 12", "HP 12", "HP 24", "Bypass"};
+inline constexpr const char *waves[] = {"Sine", "Triangle", "Pulse", "Noise", "Saw", "Pink"};
+inline constexpr const char *filters[] = {"LP 24", "LP 12",  "BP 12",   "HP 12",
+                                          "HP 24", "Bypass", "Notch 12"};
 inline constexpr const char *shapes[] = {"Sine", "Triangle", "Ramp", "Square", "Random"};
+inline constexpr const char *lfoModes[] = {"Free", "Retrig"};
 inline constexpr const char *modes[] = {"Poly", "Mono", "Legato"};
 inline constexpr const char *arps[] = {"Off", "Up", "Down", "Up + Down", "Random", "Chord"};
 inline constexpr const char *divisions[] = {"1/32", "1/16 T", "1/16", "1/8 T",
@@ -106,7 +113,7 @@ inline constexpr const char *syncs[] = {"Free", "1/16", "1/8", "1/4", "1/2", "1 
 inline constexpr float periods[] = {0, .25f, .5f, 1, 2, 4, 8};
 inline constexpr const char *names[] = {"A1", "A2", "B1", "B2"};
 
-enum class Unit { Percent, Integer, Seconds, Frequency, Rate, Cents, Db, BPM };
+enum class Unit { Percent, Integer, Seconds, Frequency, Rate, Cents, Db, BPM, Milliseconds };
 struct Spec {
     std::string name, symbol;
     float def, lo, hi;
@@ -150,7 +157,7 @@ inline auto makeSpecs() {
         const int i = osc(n);
         const std::string s = std::string(names[n]) + " ";
         put(i + Enabled, s + "Power", n == 0, 0, 1, U::Integer, switches);
-        put(i + Wave, n ? s + "Waveform" : "Waveform", 4, 0, 4, U::Integer, waves);
+        put(i + Wave, n ? s + "Waveform" : "Waveform", 4, 0, 5, U::Integer, waves);
         put(i + Unison, s + "Voices", n ? 5 : 7, 1, 9, U::Integer);
         put(i + Tune, s + "Semitones", n == 1 ? 12 : n == 2 ? -12 : 0, -36, 36, U::Integer);
         put(i + Fine, s + "Fine", 0, -50, 50, U::Cents);
@@ -164,7 +171,7 @@ inline auto makeSpecs() {
     for (int n = 0; n < 2; ++n) {
         int i = layer(n);
         std::string s = n ? "B " : "";
-        put(i + Type, s + "Filter Type", 0, 0, 5, U::Integer, filters);
+        put(i + Type, s + "Filter Type", 0, 0, 6, U::Integer, filters);
         put(i + Cutoff, s + "Cutoff", n ? .64f : .80f, 0, 1, U::Frequency);
         put(i + Resonance, s + "Resonance", .19f);
         put(i + Drive, s + "Drive", .14f);
@@ -226,6 +233,11 @@ inline auto makeSpecs() {
     put(DelaySwing, "Delay Swing", 0);
     put(FilterRouting, "Filter Routing", 0, 0, 2, U::Integer, routings);
     put(FilterBalance, "Filter Balance", 0, -1, 1);
+    put(PreDelay, "Reverb Pre-Delay", 0, 0, 120, U::Milliseconds);
+    put(Lfo1Retrig, "LFO 1 Mode", 0, 0, 1, U::Integer, lfoModes);
+    put(Lfo2Retrig, "LFO 2 Mode", 0, 0, 1, U::Integer, lfoModes);
+    put(FmA, "A FM Depth", 0);
+    put(FmB, "B FM Depth", 0);
     put(Feedback, "Feedback", .39f, 0, .92f);
     put(Damp, "Delay Damping", .33f);
     put(Reverb, "Reverb", .21f);
@@ -264,6 +276,9 @@ inline std::string display(int id, float value) {
             break;
         case Unit::BPM:
             std::snprintf(buf, sizeof(buf), "%.0f", v);
+            break;
+        case Unit::Milliseconds:
+            std::snprintf(buf, sizeof(buf), "%.0f ms", v);
             break;
         case Unit::Cents:
             std::snprintf(buf, sizeof(buf), "%+.1f ct", v);

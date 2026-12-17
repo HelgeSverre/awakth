@@ -41,6 +41,11 @@ void balanceBar(float x, float y, float w) {
     if (p[FilterBalance])
         box({std::min(r.cx(), pos), y - 1, std::abs(pos - r.cx()), 2},
             p[FilterBalance] < 0 ? f.accent : f.secondary, 0);
+    if (liveFilter.active && std::abs(liveFilter.balance - p[FilterBalance]) > .005f) {
+        const float lp = r.cx() + liveFilter.balance * (w * .5f - 2);
+        box({std::min(pos, lp), y - 2, std::abs(lp - pos), 4}, fade(white, .45f), 1);
+        box({lp - 1.5f, y - 5.5f, 3, 11}, f.accent, 1);
+    }
     box({pos - 2.5f, y - 6.5f, 5, 13}, f.ink, 1);
 }
 void linkButton(Rect r, float size) {
@@ -55,7 +60,8 @@ void filterSummary() {
         const float cx = 540 + 100 * n;
         const int i = layer(n);
         select({cx - 41, 105, 82, 22}, i + Type);
-        dial(cx, 170, 16, i + Cutoff, "", false, true);
+        dial(cx, 170, 16, i + Cutoff, "", false, true,
+             liveFilter.active ? liveFilter.cutoff[n] : -1.f);
         label(cx, 141, n ? "CUTOFF B" : "CUTOFF A", 11, n ? f.secondary : f.accent);
         label(cx, 201, display(i + Cutoff, p[i + Cutoff]), 11.5, filterFed(n) ? f.light : f.sub);
     }
@@ -93,6 +99,25 @@ void filterResponse(Rect r, int n) {
     strokeWidth(1.7f);
     strokeColor(ink);
     stroke();
+    if (liveFilter.active && settings.mode != 5 &&
+        (std::abs(liveFilter.cutoff[n] - p[i + Cutoff]) > .004f ||
+         std::abs(liveFilter.resonance[n] - p[i + Resonance]) > .004f)) {
+        FilterSettings live;
+        live.configure(settings.mode, frequency(liveFilter.cutoff[n]), liveFilter.resonance[n], sr);
+        auto ly = [&](float t) {
+            const float db = plots::filterDb(live, frequency(t), sr);
+            return b.y + (12 - std::clamp(db, -48.f, 12.f)) * b.h / 60;
+        };
+        beginPath();
+        moveTo(b.x, ly(0));
+        for (int j = 1; j <= int(b.w); ++j)
+            lineTo(b.x + j, ly(j / b.w));
+        strokeWidth(1.25f);
+        strokeColor(fade(white, .62f));
+        stroke();
+        const float lx = b.x + liveFilter.cutoff[n] * b.w, lyy = ly(liveFilter.cutoff[n]);
+        box({lx - 2.5f, lyy - 2.5f, 5, 5}, white, 2.5f);
+    }
     if (settings.mode != 5) {
         const float x = b.x + p[i + Cutoff] * b.w, y = yy(p[i + Cutoff]);
         line(x, y, x, b.y + b.h, fade(ink, .5f));
@@ -124,7 +149,11 @@ void filterPanel(float x, int n) {
     for (int j = 0; j < 5; ++j) {
         float xx = x + (j == 0 ? 54.f : 139.f + 75 * (j - 1));
         int id = i + ids[j];
-        dial(xx, 270, j ? 17 : 23, id, "", false, j == 0);
+        const float live = !liveFilter.active ? -1.f
+                           : j == 0           ? liveFilter.cutoff[n]
+                           : j == 1           ? liveFilter.resonance[n]
+                                              : -1.f;
+        dial(xx, 270, j ? 17 : 23, id, "", false, j == 0, live);
         label(xx, 230, labs[j], 11, f.ink);
         label(xx, 311, display(id, p[id]), 11.5, f.light);
     }

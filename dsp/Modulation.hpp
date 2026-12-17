@@ -142,6 +142,8 @@ enum GlobalTarget {
     RouteDepth,
     // Keep the published 16 depth slots in place.
     FilterBalance = RouteDepth + routes,
+    FmA,
+    FmB,
     TargetCount
 };
 constexpr bool depthTarget(int id) {
@@ -176,6 +178,8 @@ inline const auto labels = [] {
     for (int n = 0; n < routes; ++n)
         result[RouteDepth + n] = "Mod " + std::to_string(n + 1) + " Depth";
     result[FilterBalance] = "Filter Balance";
+    result[FmA] = "A FM Depth";
+    result[FmB] = "B FM Depth";
     return result;
 }();
 inline const auto destinations = [] {

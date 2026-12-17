@@ -97,6 +97,7 @@ struct Envelope {
 struct Bank {
     struct Lane {
         float phase = 0, dt = 0, l = 0, r = 0, dl = 0, dr = 0;
+        float p0 = 0, p1 = 0, p2 = 0;
     };
     std::array<Lane, 9> lanes{};
     int count = 0;
@@ -139,11 +140,15 @@ struct Bank {
             v.dr = (std::sqrt(1 + pan) * a - v.r) / stride;
         }
     }
-    Stereo next(int wave) {
+    Stereo next(int wave, float phaseMod = 0) {
         Stereo s;
         for (int k = 0; k < count; ++k) {
             auto &v = lanes[k];
             float t = v.phase, dt = v.dt, x;
+            if (phaseMod != 0) {
+                t += phaseMod;
+                t -= std::floor(t);
+            }
             switch (wave) {
             case 0:
                 x = std::sin(t * tau) * .8f;
@@ -160,10 +165,18 @@ struct Bank {
             case 3:
                 x = randomBipolar(rng);
                 break;
+            case 5: {
+                const float w = randomBipolar(rng);
+                v.p0 = .99765f * v.p0 + w * .0990460f;
+                v.p1 = .96300f * v.p1 + w * .2965164f;
+                v.p2 = .57000f * v.p2 + w * 1.0526913f;
+                x = (v.p0 + v.p1 + v.p2 + w * .1848f) * .24f;
+                break;
+            }
             default:
                 x = saw(t, dt);
             }
-            v.phase = t + dt;
+            v.phase += dt;
             if (v.phase >= 1)
                 v.phase -= 1;
             v.l += v.dl;
@@ -197,7 +210,10 @@ struct Filter {
             float band = f.a * (z1 + f.g * (x - z2)), low = z2 + f.g * band;
             z1 = 2 * band - z1;
             z2 = 2 * low - z2;
-            return f.mode < 2 ? low : f.mode == 2 ? band : x - f.k * band - low;
+            return f.mode < 2    ? low
+                   : f.mode == 2 ? band
+                   : f.mode == 6 ? x - f.k * band
+                                 : x - f.k * band - low;
         }
     };
     Integrators state[2][2]{};
@@ -281,7 +297,8 @@ struct Part {
     FilterSettings filter;
     FilterPaths paths;
     Envelope amp, env;
-    float modLevel = 1, sustain = 0, filterSustain = 0;
+    float modLevel = 1, sustain = 0, filterSustain = 0, fm = 0;
+    float liveCutoff = .8f, liveRes = .19f;
     bool active = false;
     void control(const Patch &p, int n, float note, float velocity, const mod::Frame &frame,
                  float sr) {
@@ -290,13 +307,16 @@ struct Part {
         active = p[base + Enabled] > .0001f || p[base + OscSize + Enabled] > .0001f;
         sustain = p[i + Sustain];
         filterSustain = p[i + FSustain];
+        fm = std::clamp(p[FmA + n] + frame.offset[mod::FmA + n], 0.f, 1.f);
         filter.drive = p[i + Drive];
         amp.configure(p, i + Attack, sr);
         env.configure(p, i + FAttack, sr);
         float octaves =
             env.value * p[i + Env] * 6 + (note - 60) * p[i + Track] / 12 + offset(mod::Cutoff) * 5;
-        filter.configure(int(p[i + Type]), frequency(p[i + Cutoff]) * std::exp2(octaves),
-                         p[i + Resonance] + offset(mod::Resonance), sr);
+        const float hz = frequency(p[i + Cutoff]) * std::exp2(octaves);
+        liveCutoff = std::clamp(std::log2(std::max(hz, 20.f) / 20.f) / 9.965784f, 0.f, 1.f);
+        liveRes = std::clamp(p[i + Resonance] + offset(mod::Resonance), 0.f, 1.f);
+        filter.configure(int(p[i + Type]), hz, liveRes, sr);
         if (!active)
             return;
         for (int j = 0; j < 2; ++j) {
@@ -320,11 +340,17 @@ struct Part {
         if (!active || amp.phase == Envelope::Silent)
             return {};
         Stereo s;
-        for (int j = 0; j < 2; ++j) {
-            int o = base + j * OscSize;
-            if (p[o + Enabled] > .0001f)
-                s += groups[j].next(int(p[o + Wave]));
+        const int o0 = base, o1 = base + OscSize;
+        const bool e0 = p[o0 + Enabled] > .0001f, e1 = p[o1 + Enabled] > .0001f;
+        Stereo modOsc;
+        if (e1)
+            modOsc = groups[1].next(int(p[o1 + Wave]));
+        if (e0) {
+            const float phaseMod = e1 && fm > 0 ? .35f * fm * (modOsc.l + modOsc.r) : 0.f;
+            s += groups[0].next(int(p[o0 + Wave]), phaseMod);
         }
+        if (e1)
+            s += modOsc;
         return paths.process(s, n, a, b) * level * modLevel;
     }
 };
@@ -335,6 +361,7 @@ struct Voice {
     float pitch = 0, velocity = 0;
     bool released = false;
     float noteRandom = 0, alternate = 1, ageSeconds = 0, releaseVelocity = 0;
+    float liveBalance = 0;
     Stereo last{}, tail{};
     void start(const Patch &p, int key, int ch, float vel, uint64_t time, bool legato) {
         bool glide = note >= 0 && !released && p[Mode] > 0;
@@ -407,6 +434,7 @@ struct Voice {
             parts[n].control(local, n, pitch + in[mod::Bend] * p[BendRange] + vibrato * .6f, velocity,
                              frame, sr);
         }
+        liveBalance = balance;
         for (int n = 0; n < 2; ++n)
             parts[n].paths.control(Routing(int(p[FilterRouting])), n, balance, sr);
     }

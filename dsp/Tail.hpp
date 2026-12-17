@@ -38,7 +38,8 @@ template <class Parameter> float tailSeconds(Parameter value, float bpm) {
                                                                             value(DelaySwing));
     }
     if (value(Reverb) > 0 || connected[mod::Reverb])
-        length += .048f * repeats(.46f + .497f * (connected[mod::Decay] ? 1.f : value(Tail)));
+        length += value(PreDelay) * .001f +
+                  .048f * repeats(.46f + .497f * (connected[mod::Decay] ? 1.f : value(Tail)));
     return length;
 }
 } // namespace awakth

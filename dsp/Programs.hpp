@@ -92,14 +92,21 @@ inline auto makePrograms() {
     p[osc(1) + Wave] = 0;
     p[osc(1) + Tune] = 19;
     p[osc(1) + Gain] = .56f;
+    p[FmA] = .22f;
     p[layer(0) + Resonance] = .36f;
+    p[DelayPattern] = 5;
     p[Reverb] = .4f;
+    p[PreDelay] = 35;
     add("Ice Bell", "Pluck");
+    p[FmA] = 0;
     p[Arp] = 3;
     p[Octaves] = 2;
     p[Rate] = 2;
     p[Step + 5] = p[Step + 12] = 0;
     p[Echo] = .21f;
+    p[DelayPattern] = 3;
+    p[DelaySwing] = .2f;
+    p[PreDelay] = 25;
     add("Slipstream", "Arp");
     p = initial();
     p[osc(1) + Enabled] = p[osc(2) + Enabled] = p[osc(3) + Enabled] = 1;
@@ -363,7 +370,9 @@ inline auto makePrograms() {
     p[osc(0) + Detune] = .24f;
     p[layer(0) + Attack] = .48f;
     p[Echo] = .39f;
+    p[DelayPattern] = 6;
     p[Reverb] = .42f;
+    p[PreDelay] = 35;
     p[Division] = 6;
     add("Vesper", "Keys");
     p = initial();
@@ -732,13 +741,19 @@ inline auto makePrograms() {
     p[layer(0) + Track] = .3f;
     amp(0, .1f, .7f, 1, .45f);
     contour(0, .3f, .75f, .4f, .6f);
-    p[layer(1) + Type] = 5;
+    p[layer(1) + Type] = 6;
+    p[layer(1) + Cutoff] = .54f;
+    p[layer(1) + Resonance] = .55f;
+    p[layer(1) + Drive] = .2f;
+    p[layer(1) + Env] = 0;
+    p[FilterRouting] = 2;
+    p[FilterBalance] = -.2f;
     amp(1, .1f, .7f, 1, .45f);
     p[lfo(1)] = 1;
     p[lfo(1) + 3] = 4;
     mod(0, FromWheel, ToDetune, .3f);
-    mod(1, FromLfo2, ToCutoff, .1f);
-    mod(2, FromWheel, ToCutoff, .12f);
+    mod(1, FromLfo2, awakth::mod::layerBase(1) + awakth::mod::Cutoff, .26f);
+    mod(2, FromWheel, awakth::mod::layerBase(0) + awakth::mod::Cutoff, .18f);
     dry();
     p[Reverb] = .06f;
     p[Tail] = .4f;
@@ -1007,8 +1022,10 @@ inline auto makePrograms() {
     p[Chorus] = .2f;
     p[Echo] = .2f;
     p[Division] = 4;
+    p[DelayPattern] = 1;
     p[Feedback] = .3f;
     p[Reverb] = .42f;
+    p[PreDelay] = 45;
     p[Tail] = .78f;
     p[Comp] = .2f;
     mod(0, FromWheel, ToCutoff, .2f);
@@ -1037,8 +1054,11 @@ inline auto makePrograms() {
     for (int n = 0; n < 16; ++n)
         p[Step + n] = n % 4 == 0 ? 1 : n % 4 == 2 ? .8f : .6f;
     p[Echo] = .3f;
+    p[DelayPattern] = 4;
+    p[DelaySwing] = .15f;
     p[Feedback] = .45f;
     p[Reverb] = .35f;
+    p[PreDelay] = 30;
     mod(0, FromWheel, ToCutoff, .2f);
     mod(1, FromVelocity, ToCutoff, .08f);
     add("Climbing Arp", "Arp");
@@ -1126,7 +1146,7 @@ inline auto makePrograms() {
     // deepens its route depth, shifts filter balance and sweeps pitch up an octave.
     // Macro 1 brings in a 16th-note stutter gate.
     p = initial();
-    p[osc(0) + Wave] = 3;
+    p[osc(0) + Wave] = 5;
     p[osc(0) + Unison] = 5;
     p[osc(0) + Width] = 1;
     p[osc(0) + Gain] = .42f;
@@ -1167,6 +1187,7 @@ inline auto makePrograms() {
     p[lfo(0) + 1] = .38f;
     p[lfo(0) + 2] = .85f;
     p[lfo(0) + 3] = 0;
+    p[Lfo1Retrig] = 1;
     p[lfo(1)] = 2;
     p[lfo(1) + 2] = .75f;
     p[lfo(1) + 3] = 2;
@@ -1199,6 +1220,7 @@ inline auto makePrograms() {
     p[Feedback] = .62f;
     p[Damp] = .25f;
     p[Reverb] = .56f;
+    p[PreDelay] = 40;
     p[Tail] = .9f;
     p[Air] = .85f;
     p[Comp] = .25f;
@@ -1255,6 +1277,7 @@ inline auto makePrograms() {
     p[lfo(0) + 1] = .42f;
     p[lfo(0) + 2] = .85f;
     p[lfo(0) + 3] = 0;
+    p[Lfo1Retrig] = 1;
     p[lfo(1)] = 1;
     p[lfo(1) + 2] = .8f;
     p[lfo(1) + 3] = 4;
@@ -1280,6 +1303,7 @@ inline auto makePrograms() {
     p[Feedback] = .58f;
     p[Damp] = .42f;
     p[Reverb] = .62f;
+    p[PreDelay] = 50;
     p[Tail] = .92f;
     p[Air] = .74f;
     p[Comp] = .28f;
@@ -1315,6 +1339,7 @@ inline auto makePrograms() {
     p[osc(3) + Unison] = 3;
     p[osc(3) + Width] = 1;
     p[osc(3) + Gain] = .14f;
+    p[FmA] = .28f;
     p[FilterRouting] = 1;
     p[FilterBalance] = 0;
     p[layer(0) + Type] = 2;
@@ -1340,6 +1365,7 @@ inline auto makePrograms() {
     p[lfo(1)] = 4;
     p[lfo(1) + 2] = .9f;
     p[lfo(1) + 3] = 1;
+    p[Lfo2Retrig] = 1;
     p[Rate] = 2;
     p[Length] = 12;
     p[Gate] = .72f;
@@ -1373,6 +1399,7 @@ inline auto makePrograms() {
     p[Feedback] = .62f;
     p[Damp] = .28f;
     p[Reverb] = .5f;
+    p[PreDelay] = 30;
     p[Tail] = .84f;
     p[Air] = .82f;
     p[Comp] = .22f;

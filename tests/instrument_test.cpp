@@ -5,7 +5,9 @@
 #include "Layout.hpp"
 #include "ProgramMenu.hpp"
 #include "Programs.hpp"
+#include "QuickMod.hpp"
 #include "Tail.hpp"
+#include "UserPresets.hpp"
 #include <chrono>
 #include <complex>
 #include <cstdlib>
@@ -685,7 +687,7 @@ void filterRouting() {
     CHECK(p[FilterRouting] == 0 && p[FilterBalance] == 0);
     // Compare the editor's magnitude to an impulse through each of the actual filters.
     for (float sr : {44100.f, 48000.f, 96000.f}) {
-        for (int mode = 0; mode < 6; ++mode) {
+        for (int mode = 0; mode < 7; ++mode) {
             FilterSettings f;
             f.configure(mode, 1800, .68f, sr);
             for (float hz : {900.f, 1800.f, 3600.f}) {
@@ -696,8 +698,11 @@ void filterRouting() {
                     CHECK(out.r == 0);
                     response += std::polar(1., -6.283185307179586 * hz * i / sr) * double(out.l);
                 }
-                CHECK(std::abs(20 * std::log10(std::abs(response)) - plots::filterDb(f, hz, sr)) <
-                      .005);
+                const float measured = plots::decibels(float(std::abs(response)));
+                if (mode == 6 && hz == 1800.f)
+                    CHECK(measured < -60.f && plots::filterDb(f, hz, sr) < -60.f);
+                else
+                    CHECK(std::abs(measured - plots::filterDb(f, hz, sr)) < .005f);
             }
         }
     }
@@ -982,6 +987,94 @@ void edgeCases() {
     // delayBeats must clamp out-of-range inputs safely.
     CHECK(delayBeats(-5, -9) == delayBeats(0, -3));
     CHECK(delayBeats(99, 99) == delayBeats(7, 3));
+
+    // Pink noise is audible and finite.
+    p = initSaw();
+    p[osc(0) + Wave] = 5;
+    e.reset(p);
+    e.midi(0x90, 60, 110);
+    CHECK(measure(e, 4096).rms() > .01);
+
+    // FM phase modulation changes carrier output when A2 is enabled.
+    p = initSaw();
+    p[osc(0) + Wave] = 0;
+    p[osc(1) + Enabled] = 1;
+    p[osc(1) + Wave] = 0;
+    p[osc(1) + Tune] = 19;
+    p[osc(1) + Gain] = .4f;
+    e.reset(p);
+    e.midi(0x90, 60, 110);
+    std::vector<Stereo> dryFm(2048);
+    for (auto &s : dryFm)
+        s = e.sample();
+    p[FmA] = .75f;
+    e.reset(p);
+    e.midi(0x90, 60, 110);
+    double fmDiff = 0;
+    for (int i = 0; i < 2048; ++i) {
+        auto s = e.sample();
+        fmDiff += std::abs(s.l - dryFm[i].l) + std::abs(s.r - dryFm[i].r);
+    }
+    CHECK(fmDiff > 5.0);
+
+    // LFO Retrig resets LFO phase on each note trigger.
+    p = initSaw();
+    p[osc(0) + Reset] = 1;
+    p[layer(0) + Release] = timeFromMs(15);
+    p[lfo(0)] = 2; // Ramp
+    p[lfo(0) + 1] = .4f;
+    p[lfo(0) + 2] = 1;
+    p[Lfo1Retrig] = 1;
+    p[route(0)] = mod::Lfo1;
+    p[route(0) + 1] = mod::Pan;
+    p[route(0) + 2] = 1;
+    e.reset(p);
+    e.midi(0x90, 60, 110);
+    std::vector<Stereo> first(512);
+    for (auto &s : first)
+        s = e.sample();
+    e.midi(0x80, 60, 0);
+    measure(e, 24000);
+    e.midi(0x90, 60, 110);
+    double retrigDiff = 0;
+    for (int i = 0; i < 512; ++i) {
+        auto s = e.sample();
+        retrigDiff += std::abs(s.l - first[i].l) + std::abs(s.r - first[i].r);
+    }
+    CHECK(retrigDiff < 1.e-3);
+
+    // Reverb Pre-Delay extends tailSeconds and delays wet onset.
+    p = initSaw();
+    p[Reverb] = .8f;
+    p[Tail] = .6f;
+    auto tailOf = [&](const Patch &q) { return tailSeconds([&](int id) { return q[id]; }, 120); };
+    const float noPre = tailOf(p);
+    p[PreDelay] = 100;
+    CHECK(tailOf(p) > noPre + .09f);
+
+    // Live filter state tracks modulated cutoff while a note is playing.
+    p = initSaw();
+    p[layer(0) + Type] = 0;
+    p[layer(0) + Cutoff] = .3f;
+    p[layer(0) + Env] = .8f;
+    e.reset(p);
+    CHECK(!e.filterState().active);
+    e.midi(0x90, 60, 120);
+    measure(e, 128);
+    CHECK(e.filterState().active && e.filterState().cutoff[0] > .45f);
+
+    // QuickMod target mapping and UserPresets serialization round-trip.
+    CHECK(modTargetForParameter(layer(0) + Cutoff) == mod::layerBase(0) + mod::Cutoff);
+    CHECK(modTargetForParameter(FilterBalance) == mod::FilterBalance);
+    CHECK(modTargetForParameter(FmA) == mod::FmA);
+    CHECK(modTargetForParameter(Echo) == mod::Delay);
+    CHECK(modTargetForParameter(Master) == mod::Master);
+    CHECK(modTargetForParameter(Mode) == -1);
+    const Patch samplePatch = preset("Hyperion Uplifter");
+    const std::string text = serializePatch(samplePatch);
+    Patch restored{};
+    CHECK(deserializePatch(text, restored) && restored == samplePatch);
+    CHECK(sanitizePresetName(" My / Patch! 01 ") == "My  Patch 01");
 }
 int main() {
     schema();

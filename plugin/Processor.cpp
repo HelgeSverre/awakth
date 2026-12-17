@@ -132,6 +132,15 @@ class Processor final : public Instrument {
         sweep.store(motion.sweep, std::memory_order_relaxed);
         spin.store(motion.spin, std::memory_order_relaxed);
         detector.store(motion.detector, std::memory_order_relaxed);
+        const auto live = synth.filterState();
+        modActive.store(live.active, std::memory_order_relaxed);
+        if (live.active) {
+            for (int n = 0; n < 2; ++n) {
+                modCutoff[n].store(live.cutoff[n], std::memory_order_relaxed);
+                modRes[n].store(live.resonance[n], std::memory_order_relaxed);
+            }
+            modBalance.store(live.balance, std::memory_order_relaxed);
+        }
         left.store(l);
         right.store(r);
         playing.store(synth.voiceCount());

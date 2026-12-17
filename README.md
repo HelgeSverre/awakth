@@ -18,11 +18,11 @@ Awakth comes with 47 factory programs. It opens on **First Light**, a lead with 
 ## What it does
 
 - **Two layers.** A1 and A2 form layer A. B1 and B2 form layer B. Each pair has its own amp envelope.
-- **Four oscillators.** Choose saw, pulse, triangle, sine or noise. Stack 1–9 voices per oscillator and adjust tuning, level, pan, detune, blend and stereo width.
-- **Two filters.** Choose Split, Parallel or Serial routing and adjust the balance. Each filter has its own ADSR, drive and key tracking. Select LP 24, LP 12, BP 12, HP 12, HP 24 or Bypass.
+- **Four oscillators.** Choose saw, pulse, triangle, sine, white noise or pink noise. Stack 1–9 voices per oscillator, adjust tuning, level, pan, detune, blend and stereo width, and modulate A1/B1 phase from A2/B2 with per-layer FM depth.
+- **Two filters.** Choose Split, Parallel or Serial routing and adjust the balance. Each filter has its own ADSR, drive and key tracking, with live modulated response curves while playing. Select LP 24, LP 12, BP 12, HP 12, HP 24, Notch 12 or Bypass.
 - **Arpeggiator and trance gate.** One pattern of 1–16 steps controls note velocity, volume or both.
-- **[Modulation](docs/modulation.md).** 16 routes with bipolar amounts, 39 sources including two LFOs and four macros, and 140 destinations counting each layer and oscillator scope separately.
-- **Effects.** Saturation, phaser, two-band EQ, chorus, stereo delay with 13 patterns, reverb and compression.
+- **[Modulation](docs/modulation.md).** 16 routes with bipolar amounts, 39 sources including two LFOs (Free or Retrig) and four macros, and 142 destinations counting each layer and oscillator scope separately. Right-click a modulatable control to quick-assign a source.
+- **Effects.** Saturation, phaser, two-band EQ, chorus, stereo delay with 13 patterns, reverb with pre-delay, and compression.
 - **Voicing.** Poly plays up to 16 notes. With overlapping notes, Mono glides and retriggers the envelopes, while Legato glides without retriggering.
 
 ## Install
@@ -54,7 +54,7 @@ Switching windows releases the computer keys. In the VST3, play notes via MIDI o
 
 ### Programs
 
-Click the program name to open the [program menu](docs/screenshots/programs.png). It groups the programs under Leads, Plucks, Keys / Stabs, Pads, Arps / Gates, Basses, Arp / Gate Basses and Utility / FX. The arrows step through the programs in bank order, and `*` marks an edited program. The host saves the edited sound with its session. There is no user preset library.
+Click the program name to open the [program menu](docs/screenshots/programs.png). It groups the programs under Leads, Plucks, Keys / Stabs, Pads, Arps / Gates, Basses, Arp / Gate Basses and Utility / FX. The arrows step through the programs in bank order, and `*` marks an edited program. The bottom bar offers **Init**, **Save User** (writes a `.awakth` file to your user presets folder and lists it under **USER**), **Copy Patch** and **Paste Patch**. The host also saves the edited sound with its session.
 
 Try these starting points when exploring the bank.
 
@@ -93,7 +93,7 @@ Switch between [**Synth**](docs/screenshots/synth.png), **Filters**, **Modulatio
 | **Filter A / B** | Synth shows both cutoffs, both types, routing and balance. Open **Filters** for resonance, drive, envelope depth and key tracking. |
 | [**Link**](docs/screenshots/linked.png) | Cutoff, resonance, drive, envelope depth and key tracking move together until one control reaches its limit. Linked cutoffs preserve their frequency ratio. Choosing a filter type sets both. The two filter ADSRs stay independent. |
 | **Envelopes** | Drag the attack, decay and release handles sideways and sustain up or down. The time controls use a logarithmic scale. The graph uses straight lines. The audio uses a linear attack and exponential decay and release. |
-| **LFO 1, LFO 2** | Edit shape, rate and depth on Synth or [Modulation](docs/screenshots/matrix.png). Choose Free for Hz or sync to a division from 1/16 to 2 bars. The Vibrato destination uses LFO 1. |
+| **LFO 1, LFO 2** | Edit shape, rate, depth and Free/Retrig mode on Synth or [Modulation](docs/screenshots/matrix.png). Choose Free for Hz or sync to a division from 1/16 to 2 bars. Retrig restarts the LFO phase on each non-legato note. The Vibrato destination uses LFO 1. |
 
 | Action | Result |
 | --- | --- |
@@ -102,6 +102,7 @@ Switch between [**Synth**](docs/screenshots/synth.png), **Filters**, **Modulatio
 | Press the arrow keys | Nudge the focused control after clicking or scrolling. Up and right increase it. |
 | Double-click a knob or envelope handle | Restore its parameter default, which can differ from the loaded program. |
 | [Double-click an envelope value](docs/screenshots/entry.png) | Type a time in ms (1–8192) or a sustain in % (0–100). A point or a comma works as the decimal separator. Enter applies, Esc cancels. |
+| Right-click a knob or slider | Quick-assign Mod Wheel, LFO 1/2, Filter Env, Velocity or Macro 1–4 to the next free modulation slot, or clear existing routes on that target. |
 
 ### Dual filters
 
@@ -116,7 +117,7 @@ On **Synth**, use the menu above the cutoffs to choose a signal path. The **BAL*
 Try **Northern Line** in Serial. Turn Link off, set A to LP 24 at 1.85 kHz and B to HP 12 at 550 Hz. Hold a chord and sweep Balance. In the middle, B removes the lows from the softened sound of A. Switch to Parallel to hear the two filters side by side.
 
 - Drag an active graph horizontally for cutoff and vertically for resonance. Hold Shift for finer control. Double-click to reset both values. **Link** applies the gesture to both filters.
-- The curves show the base cutoff and resonance at the current sample rate. They exclude drive, key tracking, envelope motion and matrix offsets. **Bypass** skips the filter stages but leaves **Drive** active. Set Drive to zero for a clean pass through that path.
+- The curves show the base cutoff and resonance at the current sample rate, with a live overlay curve and moving dot showing the modulated position while a note is playing. **Bypass** skips the filter stages but leaves **Drive** active. Set Drive to zero for a clean pass through that path.
 - Filter envelopes follow their filter, and amp envelopes follow their oscillator pair. In Parallel and Serial the B filter and its envelope work even if both B oscillators are off.
 - **Filter Routing** and **Filter Balance** have VST3 automation lanes. Filter Balance is also a [per-note modulation destination](docs/modulation.md). The routing selector fades between paths over 8 ms.
 
@@ -164,7 +165,7 @@ The DAW's **Delay Time** lane keeps its original eight values. **Delay Scale** m
 
 ### DAW automation and MIDI
 
-All 184 sound parameters have named VST3 automation lanes (IDs 2081–2264). The [parameter map](docs/parameters.csv) lists their IDs, state keys, units, step counts, ranges and defaults. Run `just parameters` to read the map from a local build. The default build accepts automation while stopped and applies points at their supplied sample offsets during playback. Continuous controls still use the synth's smoothing.
+All 189 sound parameters have named VST3 automation lanes (IDs 2081–2269). The [parameter map](docs/parameters.csv) lists their IDs, state keys, units, step counts, ranges and defaults. Run `just parameters` to read the map from a local build. The default build accepts automation while stopped and applies points at their supplied sample offsets during playback. Continuous controls still use the synth's smoothing.
 
 - **Filter sweeps** use **Cutoff** for A and **B Cutoff** for B. In hosts with text entry, try `2 kHz` for cutoff or `250 ms` for attack. The original A1 names **Waveform**, **Detune** and **Mix** refer to waveform, detune and blend.
 - **Arp & Gate** uses **Arpeggiator** for direction, **Note Gate** for Gate Time and **Trance Gate** for Gate Mix. Automate both Arpeggiator and Trance Gate to zero for the panel's Off action. **Internal Tempo** applies when there is no host tempo.
@@ -185,7 +186,7 @@ On Debian and Ubuntu, install `pkg-config libx11-dev libxext-dev libxrandr-dev l
 | `just build` | Build the VST3, standalone and tests by default. The bundle goes to `output/Awakth.vst3`, signed ad hoc on macOS. |
 | `just test` | Build and run the engine and editor logic tests. The default native build also loads the VST3 in an offline host to check MIDI mapping, automation and session recall. |
 | `just parameters` | Verify the VST3 automation interface and export `output/parameters.csv` from the default native build. |
-| `just warnings` | Check `tests/*_test.cpp` and the headers they include with `-Wall -Wextra -Wpedantic -Werror`. |
+| `just warnings` | Check `tests/*_test.cpp`, `tools/*.cpp` and the headers they include with `-Wall -Wextra -Wpedantic -Wshadow -Werror`. |
 | `just install` | Copy the bundle to the VST3 folder of the current user (table in [Install](#install)). |
 | `just ui` | Build and open the standalone. |
 | `just clean` | Delete `build/` and `output/`. |
@@ -194,7 +195,7 @@ On Debian and Ubuntu, install `pkg-config libx11-dev libxext-dev libxrandr-dev l
 | --- | --- |
 | `just screenshots` | Check access to all parameters and exercise editor gestures. Capture the README cover, pages and menus in `docs/screenshots/`. Requires FFmpeg and a graphical session. |
 | `just adsr` | Measure the envelopes and write one row per enabled layer to `output/adsr.csv`. |
-| `just demo` | Render an eight-bar pluck-to-lead passage and a pad to `output/Awakth.wav`. |
+| `just demo` | Render a sixteen-bar pluck-to-lead, breakdown and drop showcase to `output/Awakth.wav`. |
 | `just validate 10` | Run pluginval at strictness 10. `PLUGINVAL` selects another executable. |
 | `just host-test` | Render the [trance timeline example](https://github.com/HelgeSverre/rust-vst3-host/blob/main/vst3-host/examples/trance_timeline_demo.rs) through the VST3. Pass `anthem` (default), `nu-nrg` or `moon`. Requires Cargo and a checkout at `../vst-host` or `AWAKTH_HOST_DIR`. |
 | `just format` | Run clang-format over the C++ sources. |

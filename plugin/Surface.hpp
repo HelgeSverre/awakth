@@ -121,7 +121,7 @@ class Surface : public DISTRHO_NAMESPACE::UI {
         add(r, Kind::Choice, id);
     }
     void dial(float x, float y, float r, int id, const std::string &title, bool values = true,
-              bool dark = false) {
+              bool dark = false, float live = -1) {
         Rect hit{x - r - 8, y - r - 8, 2 * r + 16, 2 * r + 16};
         if (values)
             hit.h += 14;
@@ -140,6 +140,14 @@ class Surface : public DISTRHO_NAMESPACE::UI {
         else {
             for (int i = 0; i <= 24; ++i)
                 tick(a + i * b / 24, r + 3, r + 5, i <= 24 * v ? f.sub : f.edge, 1.6f);
+        }
+        if (live >= 0 && std::abs(live - v) > .005f) {
+            const float lt = a + b * std::clamp(live, 0.f, 1.f);
+            beginPath();
+            arc(x, y, r + 3.5f, std::min(t, lt), std::max(t, lt), CW);
+            strokeColor(fade(f.accent, .85f));
+            strokeWidth(2.2f);
+            stroke();
         }
         beginPath();
         circle(x + 1, y + 5, r + 9);

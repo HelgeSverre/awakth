@@ -144,12 +144,12 @@ class PatternEcho {
     }
 };
 class Rack {
-    DelayLine chorus[2], echo[2], room[8];
+    DelayLine chorus[2], echo[2], preDelay[2], room[8];
     PatternEcho patternEcho;
     Smooth damping[8], side;
     Strip strips[2];
     float sr = 48000, bottom = 0, top = 0, cross = 0;
-    float sweep = 0, spin = 0, dt = 0, swing = 0, detector = 0, release = 0;
+    float sweep = 0, spin = 0, dt = 0, swing = 0, pre = 0, detector = 0, release = 0;
     float lowGain = 0, highGain = 0, gain = 0, phaserStep = 0, chorusStep = 0;
 
   public:
@@ -159,6 +159,8 @@ class Rack {
             l.prepare(int(sr * .04f) + 3);
         for (auto &l : echo)
             l.prepare(int(sr * delay::maxSeconds) + 3);
+        for (auto &l : preDelay)
+            l.prepare(int(sr * .13f) + 3);
         patternEcho.prepare(sr);
         constexpr float lengths[] = {.0297f, .0371f, .0411f, .0437f, .0313f, .0343f, .0397f, .0479f};
         for (int i = 0; i < 8; ++i)
@@ -173,6 +175,8 @@ class Rack {
             l.clear();
         for (auto &l : echo)
             l.clear();
+        for (auto &l : preDelay)
+            l.clear();
         patternEcho.reset();
         for (auto &l : room)
             l.clear();
@@ -181,7 +185,7 @@ class Rack {
         for (auto &strip : strips)
             strip = {};
         side = {};
-        sweep = spin = detector = dt = 0;
+        sweep = spin = detector = dt = pre = 0;
     }
     void control(const Patch &p) {
         patternEcho.select(int(p[DelayPattern]), sr);
@@ -208,6 +212,7 @@ class Rack {
         if (dt == 0) {
             dt = target;
             swing = p[DelaySwing];
+            pre = p[PreDelay] * .001f * sr;
         }
         // Both controls move read heads. Slew them at audio rate between control ticks.
         const float slew = .00045f * 48000 / sr;
@@ -227,9 +232,13 @@ class Rack {
         echo[1].push(p[Feedback] * wet[0]);
         patternEcho.mix(.5f * (c[0] + c[1]), dt, swing, p, wet);
         float send[2];
+        const float targetPre = p[PreDelay] * .001f * sr;
+        pre += (targetPre - pre) * slew;
         for (int i = 0; i < 2; ++i) {
             c[i] += p[Echo] * wet[i];
-            send[i] = c[i] - strips[i].lowCut.low(c[i], cross);
+            const float hp = c[i] - strips[i].lowCut.low(c[i], cross);
+            preDelay[i].push(hp);
+            send[i] = pre >= 1.f ? preDelay[i].read(pre) : hp;
         }
         // Eight delay lines mixed with an energy-preserving Householder reflection.
         float taps[8], sum = 0;

@@ -37,7 +37,7 @@ Under **Voice**, click **All** for both layers or **A** or **B** for just one. U
 - **Effects / Out** covers the effects rack and master level. Delay Time stretches or shrinks the selected division and all its taps together, from a quarter to four times the base step. The step is limited to three seconds, for a maximum four-step phrase of twelve seconds. Moving it while audio is in the delay also changes the pitch of the repeats.
 - **Route Depth** varies another row's amount. A zero base amount is useful when a macro or wheel should introduce an effect gradually. Depth assignments use their own base amounts. They do not recursively modulate other depth assignments.
 
-The 140 destinations count each scope separately. Waveform and filter type, oscillator power, voice counts and sequencer modes remain direct switches. Control positions show the saved patch values. Modulation leaves those values intact.
+The 142 destinations count each scope separately. Waveform and filter type, oscillator power, voice counts and sequencer modes remain direct switches. Control positions show the saved patch values. Modulation leaves those values intact.
 
 ## Choosing the source
 

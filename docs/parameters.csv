@@ -1,6 +1,6 @@
 VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2081,A1 Power,a1_power,,1,Off,On,On
-2082,Waveform,waveform,,4,Sine,Saw,Saw
+2082,Waveform,waveform,,5,Sine,Pink,Saw
 2083,A1 Voices,a1_voices,,8,1,9,7
 2084,A1 Semitones,a1_semitones,,72,-36,36,0
 2085,A1 Fine,a1_fine,ct,0,-50,50,0
@@ -11,7 +11,7 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2090,A1 Level,a1_level,%,0,0,100,84
 2091,A1 Phase,a1_phase,,1,Drift,Reset,Drift
 2092,A2 Power,a2_power,,1,Off,On,Off
-2093,A2 Waveform,a2_waveform,,4,Sine,Saw,Saw
+2093,A2 Waveform,a2_waveform,,5,Sine,Pink,Saw
 2094,A2 Voices,a2_voices,,8,1,9,5
 2095,A2 Semitones,a2_semitones,,72,-36,36,12
 2096,A2 Fine,a2_fine,ct,0,-50,50,0
@@ -22,7 +22,7 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2101,A2 Level,a2_level,%,0,0,100,39
 2102,A2 Phase,a2_phase,,1,Drift,Reset,Drift
 2103,B1 Power,b1_power,,1,Off,On,Off
-2104,B1 Waveform,b1_waveform,,4,Sine,Saw,Saw
+2104,B1 Waveform,b1_waveform,,5,Sine,Pink,Saw
 2105,B1 Voices,b1_voices,,8,1,9,5
 2106,B1 Semitones,b1_semitones,,72,-36,36,-12
 2107,B1 Fine,b1_fine,ct,0,-50,50,0
@@ -33,7 +33,7 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2112,B1 Level,b1_level,%,0,0,100,39
 2113,B1 Phase,b1_phase,,1,Drift,Reset,Drift
 2114,B2 Power,b2_power,,1,Off,On,Off
-2115,B2 Waveform,b2_waveform,,4,Sine,Saw,Saw
+2115,B2 Waveform,b2_waveform,,5,Sine,Pink,Saw
 2116,B2 Voices,b2_voices,,8,1,9,5
 2117,B2 Semitones,b2_semitones,,72,-36,36,0
 2118,B2 Fine,b2_fine,ct,0,-50,50,0
@@ -43,7 +43,7 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2122,B2 Pan,b2_pan,%,0,-100,100,0
 2123,B2 Level,b2_level,%,0,0,100,39
 2124,B2 Phase,b2_phase,,1,Drift,Reset,Drift
-2125,Filter Type,filter_type,,5,LP 24,Bypass,LP 24
+2125,Filter Type,filter_type,,6,LP 24,Notch 12,LP 24
 2126,Cutoff,cutoff,Hz,0,20,20000,5023.772
 2127,Resonance,resonance,%,0,0,100,19
 2128,Drive,drive,%,0,0,100,14
@@ -57,7 +57,7 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2136,Filter Decay,filter_decay,ms,0,1,8192,266.8713
 2137,Filter Sustain,filter_sustain,%,0,0,100,28
 2138,Filter Release,filter_release,ms,0,1,8192,266.8713
-2139,B Filter Type,b_filter_type,,5,LP 24,Bypass,LP 24
+2139,B Filter Type,b_filter_type,,6,LP 24,Notch 12,LP 24
 2140,B Cutoff,b_cutoff,Hz,0,20,20000,1663.5273
 2141,B Resonance,b_resonance,%,0,0,100,19
 2142,B Drive,b_drive,%,0,0,100,14
@@ -80,22 +80,22 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2159,LFO 2 Depth,lfo_2_depth,%,0,0,100,75
 2160,LFO 2 Sync,lfo_2_sync,,6,Free,2 bars,Free
 2161,Mod 1 Source,mod_1_source,,39,Off,Volume CC7,Wheel
-2162,Mod 1 Target,mod_1_target,,139,Cutoff,Filter Balance,Vibrato
+2162,Mod 1 Target,mod_1_target,,141,Cutoff,B FM Depth,Vibrato
 2163,Mod 1 Depth,mod_1_depth,%,0,-100,100,52
 2164,Mod 2 Source,mod_2_source,,39,Off,Volume CC7,Off
-2165,Mod 2 Target,mod_2_target,,139,Cutoff,Filter Balance,Cutoff
+2165,Mod 2 Target,mod_2_target,,141,Cutoff,B FM Depth,Cutoff
 2166,Mod 2 Depth,mod_2_depth,%,0,-100,100,0
 2167,Mod 3 Source,mod_3_source,,39,Off,Volume CC7,Off
-2168,Mod 3 Target,mod_3_target,,139,Cutoff,Filter Balance,Cutoff
+2168,Mod 3 Target,mod_3_target,,141,Cutoff,B FM Depth,Cutoff
 2169,Mod 3 Depth,mod_3_depth,%,0,-100,100,0
 2170,Mod 4 Source,mod_4_source,,39,Off,Volume CC7,Off
-2171,Mod 4 Target,mod_4_target,,139,Cutoff,Filter Balance,Cutoff
+2171,Mod 4 Target,mod_4_target,,141,Cutoff,B FM Depth,Cutoff
 2172,Mod 4 Depth,mod_4_depth,%,0,-100,100,0
 2173,Mod 5 Source,mod_5_source,,39,Off,Volume CC7,Off
-2174,Mod 5 Target,mod_5_target,,139,Cutoff,Filter Balance,Cutoff
+2174,Mod 5 Target,mod_5_target,,141,Cutoff,B FM Depth,Cutoff
 2175,Mod 5 Depth,mod_5_depth,%,0,-100,100,0
 2176,Mod 6 Source,mod_6_source,,39,Off,Volume CC7,Off
-2177,Mod 6 Target,mod_6_target,,139,Cutoff,Filter Balance,Cutoff
+2177,Mod 6 Target,mod_6_target,,141,Cutoff,B FM Depth,Cutoff
 2178,Mod 6 Depth,mod_6_depth,%,0,-100,100,0
 2179,Master,master,dB,0,-48,6,-5
 2180,Voice Mode,voice_mode,,2,Poly,Legato,Poly
@@ -145,34 +145,34 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2224,Step 15,step_15,%,0,0,100,81
 2225,Step 16,step_16,%,0,0,100,55
 2226,Mod 7 Source,mod_7_source,,39,Off,Volume CC7,Off
-2227,Mod 7 Target,mod_7_target,,139,Cutoff,Filter Balance,Cutoff
+2227,Mod 7 Target,mod_7_target,,141,Cutoff,B FM Depth,Cutoff
 2228,Mod 7 Depth,mod_7_depth,%,0,-100,100,0
 2229,Mod 8 Source,mod_8_source,,39,Off,Volume CC7,Off
-2230,Mod 8 Target,mod_8_target,,139,Cutoff,Filter Balance,Cutoff
+2230,Mod 8 Target,mod_8_target,,141,Cutoff,B FM Depth,Cutoff
 2231,Mod 8 Depth,mod_8_depth,%,0,-100,100,0
 2232,Mod 9 Source,mod_9_source,,39,Off,Volume CC7,Off
-2233,Mod 9 Target,mod_9_target,,139,Cutoff,Filter Balance,Cutoff
+2233,Mod 9 Target,mod_9_target,,141,Cutoff,B FM Depth,Cutoff
 2234,Mod 9 Depth,mod_9_depth,%,0,-100,100,0
 2235,Mod 10 Source,mod_10_source,,39,Off,Volume CC7,Off
-2236,Mod 10 Target,mod_10_target,,139,Cutoff,Filter Balance,Cutoff
+2236,Mod 10 Target,mod_10_target,,141,Cutoff,B FM Depth,Cutoff
 2237,Mod 10 Depth,mod_10_depth,%,0,-100,100,0
 2238,Mod 11 Source,mod_11_source,,39,Off,Volume CC7,Off
-2239,Mod 11 Target,mod_11_target,,139,Cutoff,Filter Balance,Cutoff
+2239,Mod 11 Target,mod_11_target,,141,Cutoff,B FM Depth,Cutoff
 2240,Mod 11 Depth,mod_11_depth,%,0,-100,100,0
 2241,Mod 12 Source,mod_12_source,,39,Off,Volume CC7,Off
-2242,Mod 12 Target,mod_12_target,,139,Cutoff,Filter Balance,Cutoff
+2242,Mod 12 Target,mod_12_target,,141,Cutoff,B FM Depth,Cutoff
 2243,Mod 12 Depth,mod_12_depth,%,0,-100,100,0
 2244,Mod 13 Source,mod_13_source,,39,Off,Volume CC7,Off
-2245,Mod 13 Target,mod_13_target,,139,Cutoff,Filter Balance,Cutoff
+2245,Mod 13 Target,mod_13_target,,141,Cutoff,B FM Depth,Cutoff
 2246,Mod 13 Depth,mod_13_depth,%,0,-100,100,0
 2247,Mod 14 Source,mod_14_source,,39,Off,Volume CC7,Off
-2248,Mod 14 Target,mod_14_target,,139,Cutoff,Filter Balance,Cutoff
+2248,Mod 14 Target,mod_14_target,,141,Cutoff,B FM Depth,Cutoff
 2249,Mod 14 Depth,mod_14_depth,%,0,-100,100,0
 2250,Mod 15 Source,mod_15_source,,39,Off,Volume CC7,Off
-2251,Mod 15 Target,mod_15_target,,139,Cutoff,Filter Balance,Cutoff
+2251,Mod 15 Target,mod_15_target,,141,Cutoff,B FM Depth,Cutoff
 2252,Mod 15 Depth,mod_15_depth,%,0,-100,100,0
 2253,Mod 16 Source,mod_16_source,,39,Off,Volume CC7,Off
-2254,Mod 16 Target,mod_16_target,,139,Cutoff,Filter Balance,Cutoff
+2254,Mod 16 Target,mod_16_target,,141,Cutoff,B FM Depth,Cutoff
 2255,Mod 16 Depth,mod_16_depth,%,0,-100,100,0
 2256,Macro 1,macro_1,%,0,0,100,0
 2257,Macro 2,macro_2,%,0,0,100,0
@@ -183,3 +183,8 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2262,Delay Swing,delay_swing,%,0,0,100,0
 2263,Filter Routing,filter_routing,,2,Split,Serial,Split
 2264,Filter Balance,filter_balance,%,0,-100,100,0
+2265,Reverb Pre-Delay,reverb_pre-delay,ms,0,0,120,0
+2266,LFO 1 Mode,lfo_1_mode,,1,Free,Retrig,Free
+2267,LFO 2 Mode,lfo_2_mode,,1,Free,Retrig,Free
+2268,A FM Depth,a_fm_depth,%,0,0,100,0
+2269,B FM Depth,b_fm_depth,%,0,0,100,0

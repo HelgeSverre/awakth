@@ -17,6 +17,7 @@ inline const char *unit(int id) {
     case Unit::Percent:
         return "%";
     case Unit::Seconds:
+    case Unit::Milliseconds:
         return "ms";
     case Unit::Frequency:
     case Unit::Rate:

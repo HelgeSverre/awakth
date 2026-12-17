@@ -7,6 +7,8 @@ struct Instrument : DISTRHO_NAMESPACE::Plugin {
     using Plugin::Plugin;
     std::atomic<float> left{0}, right{0}, bpm{0};
     std::atomic<float> sweep{0}, spin{0}, detector{0};
+    std::atomic<float> modCutoff[2]{{.8f}, {.64f}}, modRes[2]{{.19f}, {.19f}}, modBalance{0};
+    std::atomic<bool> modActive{false};
     std::atomic<bool> hostTiming{false};
     std::atomic<int> playing{0}, step{-1};
     std::atomic<uint64_t> keys{0};

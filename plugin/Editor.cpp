@@ -4,8 +4,10 @@
 #include "EnvelopeEdit.hpp"
 #include "ProgramMenu.hpp"
 #include "Programs.hpp"
+#include "QuickMod.hpp"
 #include "Shared.hpp"
 #include "Surface.hpp"
+#include "UserPresets.hpp"
 #include "Window.hpp"
 #include <chrono>
 #ifdef AWAKTH_CAPTURE
@@ -37,6 +39,16 @@ class Editor final : public Surface {
     Kind previousKind = Kind::Keybed;
     using Clock = std::chrono::steady_clock;
     Clock::time_point click{};
+    struct LiveFilterView {
+        float cutoff[2]{.8f, .64f}, resonance[2]{.19f, .19f}, balance = 0;
+        bool active = false;
+    } liveFilter{};
+    std::vector<UserPreset> userPresets;
+    Patch clipboard{};
+    bool hasClipboard = false;
+    int quickModTarget = -1;
+    std::string notice;
+    Clock::time_point noticeUntil{};
 
   public:
     Editor() {
@@ -95,6 +107,34 @@ class Editor final : public Surface {
             playing = voices;
             currentStep = step;
             notes = keys;
+            changed = true;
+        }
+        if (page == SynthPage || page == FiltersPage) {
+            const bool active = instrument->modActive.load(std::memory_order_relaxed);
+            if (active != liveFilter.active) {
+                liveFilter.active = active;
+                changed = true;
+            }
+            if (active) {
+                for (int n = 0; n < 2; ++n) {
+                    const float c = instrument->modCutoff[n].load(std::memory_order_relaxed);
+                    const float r = instrument->modRes[n].load(std::memory_order_relaxed);
+                    if (std::abs(c - liveFilter.cutoff[n]) > .001f ||
+                        std::abs(r - liveFilter.resonance[n]) > .001f) {
+                        liveFilter.cutoff[n] = c;
+                        liveFilter.resonance[n] = r;
+                        changed = true;
+                    }
+                }
+                const float b = instrument->modBalance.load(std::memory_order_relaxed);
+                if (std::abs(b - liveFilter.balance) > .001f) {
+                    liveFilter.balance = b;
+                    changed = true;
+                }
+            }
+        }
+        if (!notice.empty() && Clock::now() > noticeUntil) {
+            notice.clear();
             changed = true;
         }
         if (changed)
@@ -211,6 +251,14 @@ class Editor final : public Surface {
             bezierTo(x + 3.5f, y - 7.5f, x + 6.5f, y - 7.5f, x + 10, y);
             bezierTo(x + 13.5f, y + 7.5f, x + 16.5f, y + 7.5f, x + 20, y);
             break;
+        case 5:
+            moveTo(x, y - 4.5f);
+            lineTo(x + 3.5f, y + 3.5f);
+            lineTo(x + 7, y - 2.5f);
+            lineTo(x + 11, y + 2.5f);
+            lineTo(x + 15.5f, y - 1.f);
+            lineTo(x + 20, y + 1.5f);
+            break;
         default:
             moveTo(x, y + 2);
             lineTo(x + 3, y - 4);
@@ -236,19 +284,27 @@ class Editor final : public Surface {
         button(power, "", false);
         led(31, power.cy(), enabled);
         label(50, power.cy(), names[n], 14, enabled ? white : silver);
-        constexpr int order[] = {4, 2, 1, 0, 3};
-        constexpr float cell = 31;
-        Rect shapes{72, y + 10, 5 * cell, 28};
+        constexpr int order[] = {4, 2, 1, 0, 3, 5};
+        constexpr float cell = 26;
+        Rect shapes{72, y + 10, 6 * cell, 28};
         glass(shapes);
-        for (int j = 0; j < 5; ++j)
+        for (int j = 0; j < 6; ++j)
             waveform({shapes.x + cell * j, shapes.y, cell, shapes.h}, i + Wave, order[j]);
         Rect phase{233, y + 10, 44, 27};
         button(phase, display(i + Reset, p[i + Reset]), false, 11.5f);
         add(phase, Kind::Button, i + Reset);
-        readout({19, y + 44, 65, 37}, i + Unison, "VOICES");
-        readout({84, y + 44, 65, 37}, i + Tune, "SEMI");
-        readout({149, y + 44, 65, 37}, i + Fine, "FINE");
-        readout({214, y + 44, 65, 37}, i + Pan, "PAN");
+        if (n % 2 == 1) {
+            readout({19, y + 44, 52, 37}, i + Unison, "VOICES");
+            readout({71, y + 44, 52, 37}, i + Tune, "SEMI");
+            readout({123, y + 44, 52, 37}, i + Fine, "FINE");
+            readout({175, y + 44, 52, 37}, i + Pan, "PAN");
+            readout({227, y + 44, 52, 37}, n == 1 ? FmA : FmB, "FM");
+        } else {
+            readout({19, y + 44, 65, 37}, i + Unison, "VOICES");
+            readout({84, y + 44, 65, 37}, i + Tune, "SEMI");
+            readout({149, y + 44, 65, 37}, i + Fine, "FINE");
+            readout({214, y + 44, 65, 37}, i + Pan, "PAN");
+        }
         dial(303, y + 46, 15, i + Detune, "DETUNE");
         dial(353, y + 46, 15, i + Blend, "BLEND");
         dial(403, y + 46, 15, i + Width, "WIDTH");
@@ -265,10 +321,14 @@ class Editor final : public Surface {
         Rect preview{x + 58, y + 5, 33, 22};
         add(preview, Kind::Choice, i);
         waveGlyph(preview, glyph[int(p[i])], over(preview) ? white : f.light);
-        select({x + 11, y + 30, 80, 23}, i);
-        select({x + 11, y + 60, 80, 23}, i + 3);
-        dial(x + 125, y + 49, 14, p[i + 3] ? i + 3 : i + 1, "RATE");
-        dial(x + 176, y + 49, 14, i + 2, "DEPTH");
+        select({x + 11, y + 30, 92, 23}, i);
+        select({x + 11, y + 60, 54, 23}, i + 3);
+        const int retrig = Lfo1Retrig + n;
+        Rect trig{x + 67, y + 60, 36, 23};
+        add(trig, Kind::Button, retrig);
+        button(trig, p[retrig] > 0 ? "TRIG" : "FREE", p[retrig] > 0, 10);
+        dial(x + 131, y + 49, 14, p[i + 3] ? i + 3 : i + 1, "RATE");
+        dial(x + 178, y + 49, 14, i + 2, "DEPTH");
     }
     void envelope(float x, float y, int id, const char *title, C color, bool compact = false) {
         label(x, y + 20, title, compact ? 11.5f : 13.f, f.ink, ALIGN_LEFT, true, .6f);
@@ -518,6 +578,8 @@ class Editor final : public Surface {
             const char *hint = envelope && held < 0 ? envelopeHint(id) : nullptr;
             const auto detail = envelope ? envelopeDetail(id, value) : display(id, value);
             label(452, 29, hint ? hint : detail, hint ? 12 : 14, f.secondary, ALIGN_RIGHT);
+        } else if (!notice.empty() && Clock::now() <= noticeUntil) {
+            label(321, 29, notice, 13, f.accent);
         } else {
             int match = -1;
             for (int i = 0; i < int(programs.size()); ++i)
@@ -581,8 +643,38 @@ class Editor final : public Surface {
                 }
             }
     }
-    static constexpr int bank = Count;
+    static constexpr int bank = Count, quickModMenu = Count + 1;
     static constexpr Rect programBrowser{172, 9, 299, 39};
+    void showNotice(std::string text) {
+        notice = std::move(text);
+        noticeUntil = Clock::now() + std::chrono::seconds(2);
+    }
+    void applyPatch(const Patch &values) {
+        for (int i = 0; i < Count; ++i)
+            if (p[i] != values[i])
+                change(i, values[i]);
+    }
+    void quickModList() {
+        static constexpr int quickSources[] = {mod::Wheel,  mod::Lfo1,     mod::Lfo2,
+                                               mod::Filter, mod::Velocity, mod::Macro1,
+                                               mod::Macro2, mod::Macro3,   mod::Macro4};
+        const int existing = countRoutesForTarget(p, quickModTarget);
+        const int rows = int(std::size(quickSources)) + (existing > 0 ? 1 : 0);
+        const Rect r = menuBox(206, 34 + rows * 28 + 8);
+        glass(r);
+        edge(r, f.edge);
+        label(r.x + 10, r.y + 18, "MOD  " + mod::labels[quickModTarget], 11.5f, f.sub, ALIGN_LEFT,
+              true, .4f);
+        line(r.x + 8, r.y + 30, r.x + r.w - 8, r.y + 30, f.edge);
+        float y = r.y + 36;
+        for (int src : quickSources) {
+            menuRow({r.x + 6, y, r.w - 12, 27}, false, mod::sources[src], src);
+            y += 28;
+        }
+        if (existing > 0)
+            menuRow({r.x + 6, y, r.w - 12, 27}, false,
+                    "Clear " + std::to_string(existing) + " route" + (existing > 1 ? "s" : ""), -1);
+    }
     // Place a menu of the given size below its anchor, or above it when it does not fit.
     Rect menuBox(float w, float h) const {
         float x = std::clamp(anchor.cx() - w / 2, 8.f, W - w - 8), y = anchor.y + anchor.h + 5;
@@ -600,13 +692,18 @@ class Editor final : public Surface {
     void programList() {
         static const auto lines = programMenu();
         static const auto heights = programColumnHeights(lines);
-        constexpr float column = 290;
-        const Rect r =
-            menuBox(column * heights.size(), *std::max_element(heights.begin(), heights.end()));
+        constexpr float column = 290, barHeight = 36;
+        float contentHeight = *std::max_element(heights.begin(), heights.end());
+        const int userLimit = std::min(int(userPresets.size()), 6);
+        if (userLimit > 0)
+            contentHeight =
+                std::max(contentHeight, heights.back() + menuHeading + userLimit * menuItem);
+        const Rect r = menuBox(column * heights.size(), contentHeight + barHeight);
         glass(r);
         edge(r, f.edge);
+        const float dividerBottom = r.y + r.h - barHeight - 4;
         for (size_t c = 1; c < heights.size(); ++c)
-            line(r.x + column * c, r.y + 10, r.x + column * c, r.y + r.h - 10, f.edge);
+            line(r.x + column * c, r.y + 10, r.x + column * c, dividerBottom, f.edge);
         std::vector<float> top(heights.size(), r.y + 6);
         for (const auto &l : lines) {
             const float left = r.x + column * l.column;
@@ -626,6 +723,33 @@ class Editor final : public Surface {
                 label(left + column - 16, row.cy(), programs[l.program].kind, 11, silver,
                       ALIGN_RIGHT);
         }
+        if (userLimit > 0) {
+            const int col = int(heights.size()) - 1;
+            const float left = r.x + column * col;
+            float &y = top[col];
+            const Rect bar{left + 6, y + 6, column - 12, 20};
+            box(bar, fade(f.sub, .2f), 2);
+            label(left + 16, bar.cy(), "USER", 12, f.accent, ALIGN_LEFT, true, .6f);
+            y += menuHeading;
+            for (int i = 0; i < userLimit; ++i) {
+                const Rect row{left + 6, y, column - 12, 28};
+                y += menuItem;
+                menuRow(row, p == userPresets[i].patch, userPresets[i].name,
+                        int(programs.size()) + i);
+            }
+        }
+        const float footerY = r.y + r.h - barHeight;
+        line(r.x + 8, footerY, r.x + r.w - 8, footerY, f.edge);
+        constexpr const char *actions[] = {"INIT", "SAVE USER", "COPY PATCH", "PASTE PATCH"};
+        for (int k = 0; k < 4; ++k) {
+            const Rect btn{r.x + 10 + k * 108.f, footerY + 6, 100, 24};
+            const bool disabled = k == 3 && !hasClipboard;
+            if (!disabled)
+                add(btn, Kind::Item, -1 - k);
+            button(btn, actions[k], false, 10.5f);
+            if (disabled)
+                box(btn, fade(blackInk, .5f), 3);
+        }
     }
     // Other lists wrap into balanced columns when they are taller than the window.
     void list() {
@@ -633,6 +757,8 @@ class Editor final : public Surface {
         box({0, 0, W, H}, fade(blackInk, .47f));
         if (menu == bank)
             return programList();
+        if (menu == quickModMenu)
+            return quickModList();
         if (menu == Division)
             return divisionList();
         if (menu == DelayPattern)
@@ -757,10 +883,7 @@ class Editor final : public Surface {
     }
     void load(int index) {
         program = (index + int(programs.size())) % int(programs.size());
-        const auto &values = programs[program].patch;
-        for (int i = 0; i < Count; ++i)
-            if (p[i] != values[i])
-                change(i, values[i]);
+        applyPatch(programs[program].patch);
     }
     void play(int offset) {
         const int key = offset < 0 ? -1 : typing.firstNote() + offset;
@@ -858,6 +981,22 @@ class Editor final : public Surface {
     bool onMouse(const MouseEvent &e) override {
         mx = e.pos.getX() * W / getWidth();
         my = e.pos.getY() * H / getHeight();
+        if (e.button == DGL_NAMESPACE::kMouseButtonRight) {
+            if (!e.press || menu >= 0)
+                return false;
+            Hit h = target();
+            if (h.box.w && h.id >= 0 && h.id < Count) {
+                const int t = modTargetForParameter(h.id);
+                if (t >= 0) {
+                    quickModTarget = t;
+                    menu = quickModMenu;
+                    anchor = h.box;
+                    repaint();
+                    return true;
+                }
+            }
+            return false;
+        }
         if (e.button != DGL_NAMESPACE::kMouseButtonLeft)
             return false;
         if (!e.press) {
@@ -873,9 +1012,55 @@ class Editor final : public Surface {
         Hit h = target();
         if (menu >= 0) {
             if (h.kind == Kind::Item) {
-                if (menu == bank)
-                    load(h.id);
-                else if (menu == Division)
+                if (menu == bank) {
+                    if (h.id == -1) {
+                        for (int i = 0; i < int(programs.size()); ++i)
+                            if (std::string(programs[i].name) == "Init Saw")
+                                load(i);
+                        showNotice("Loaded Init Saw");
+                    } else if (h.id == -2) {
+                        userPresets = loadUserPresets();
+                        std::string saved;
+                        if (saveUserPreset(nextUserPresetName(userPresets), p, saved)) {
+                            userPresets = loadUserPresets();
+                            showNotice("Saved " + saved);
+                        } else
+                            showNotice("Could not save preset");
+                    } else if (h.id == -3) {
+                        clipboard = p;
+                        hasClipboard = true;
+                        showNotice("Copied patch");
+                    } else if (h.id == -4 && hasClipboard) {
+                        applyPatch(clipboard);
+                        showNotice("Pasted patch");
+                    } else if (h.id >= int(programs.size())) {
+                        const int idx = h.id - int(programs.size());
+                        if (idx >= 0 && idx < int(userPresets.size())) {
+                            applyPatch(userPresets[idx].patch);
+                            showNotice("Loaded " + userPresets[idx].name);
+                        }
+                    } else if (h.id >= 0)
+                        load(h.id);
+                } else if (menu == quickModMenu) {
+                    if (h.id < 0) {
+                        for (int r = 0; r < mod::routes; ++r)
+                            if (p[route(r)] != mod::Off && int(p[route(r) + 1]) == quickModTarget) {
+                                change(route(r), mod::Off);
+                                change(route(r) + 2, 0);
+                            }
+                        showNotice("Cleared " + mod::labels[quickModTarget]);
+                    } else {
+                        const int slot = findFreeRoute(p);
+                        if (slot >= 0) {
+                            change(route(slot), float(h.id));
+                            change(route(slot) + 1, float(quickModTarget));
+                            change(route(slot) + 2, .35f);
+                            showNotice(std::string(mod::sources[h.id]) + " -> " +
+                                       mod::labels[quickModTarget]);
+                        } else
+                            showNotice("Mod matrix full (16/16)");
+                    }
+                } else if (menu == Division)
                     setDelayClock({h.id / 3, h.id % 3});
                 else
                     adjust(menu, h.id);
@@ -923,6 +1108,10 @@ class Editor final : public Surface {
         case Kind::Program:
         case Kind::Choice:
             menu = h.kind == Kind::Program ? bank : id;
+#ifndef AWAKTH_CAPTURE
+            if (menu == bank)
+                userPresets = loadUserPresets();
+#endif
             anchor = h.box;
             break;
         case Kind::Button:

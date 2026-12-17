@@ -22,7 +22,10 @@ inline float filterDb(const FilterSettings &f, float hz, float sr) {
     if (f.mode == 5)
         return 0;
     const float x = std::tan(.5f * tau * std::min(hz / sr, .499f)) / f.g;
-    const float numerator = f.mode < 2 ? 1.f : f.mode == 2 ? x : x * x;
+    const float numerator = f.mode < 2    ? 1.f
+                            : f.mode == 2 ? x
+                            : f.mode == 6 ? std::abs(1 - x * x)
+                                          : x * x;
     const float magnitude = numerator / std::hypot(1 - x * x, x * f.k);
     return decibels(f.cascaded() ? magnitude * magnitude : magnitude);
 }
