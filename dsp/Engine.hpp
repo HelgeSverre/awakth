@@ -407,6 +407,7 @@ class Engine {
         gateLevel += (gain - gateLevel) * std::min(1.f, 800 / sr);
         return rack.process(sum * (.31f * gateLevel), shared, beat, sharedMod.delayScale);
     }
+    fx::Motion effectMotion() const { return rack.motion(); }
     int voiceCount() const {
         int n = 0;
         for (auto &v : voices)

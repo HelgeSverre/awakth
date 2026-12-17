@@ -18,7 +18,7 @@ Four oscillators in two layers, each oscillator a stack of up to nine detuned vo
 - **Filters.** LP 24, LP 12, BP 12, HP 12, HP 24 or bypass, with drive, envelope depth and key tracking. **Link** edits both filters at once.
 - **Arpeggiator and trance gate.** 16 steps with a velocity each. The gate applies the same steps to the volume.
 - **Modulation.** 16 bipolar routes, 39 sources, 139 destinations and four macros. See [docs/modulation.md](docs/modulation.md).
-- **Effects.** Saturation, phaser, chorus, two-band EQ, ping-pong delay, reverb and compressor, in that order.
+- **Effects.** Saturation, phaser, chorus, two-band EQ, stereo delay, reverb and compressor, in that order.
 - **Voicing.** Poly with up to 16 notes, Mono or Legato, with glide in Mono and Legato.
 
 ## Formats and systems
@@ -79,6 +79,8 @@ The mod wheel does something in every program: vibrato on leads, keys and the ch
 
 ### Controls
 
+Switch between **Synth**, **Modulation** and **Effects** at the top. The four macro knobs stay above the keyboard on every page. Hover a control to see its name and value in the preset display.
+
 | Control | What it does |
 | --- | --- |
 | **A1, A2, B1, B2** | Turn the oscillator on or off. |
@@ -96,14 +98,16 @@ The mod wheel does something in every program: vibrato on leads, keys and the ch
 | Double-click a knob or envelope handle | Resets it. |
 | [Double-click an envelope value](docs/screenshots/entry.png) | Type a time in ms (1–8192) or a sustain in % (0–100). A point or a comma works as the decimal separator. Enter applies, Esc cancels. |
 
-### Sequencer
+### Arp & Gate
 
-The step row stays above the keyboard on every page.
+The notes you hold supply the pitches. The steps above the keyboard control velocity and volume on every page.
 
 | Control | What it does |
 | --- | --- |
-| **Off, Up, Down, Up + Down, Rand, Chord** | The arpeggiator mode. Off stops the arpeggiator, sets Gate Mix to zero and keeps the steps. |
-| **Step bars** | The velocity of each of the 16 steps. An empty bar skips a note. |
+| **Off** | Stops the arp and gate, keeping the step values. |
+| [**Gate**](docs/screenshots/gate.png) | Pulses held notes without retriggering the envelopes. Keeps an existing Gate Mix or starts at 100% if it was off. |
+| [**Up, Down, Up/Down, Rand, Chord**](docs/screenshots/arp.png) | Plays the held notes in order, at random or as a chord. Leave Gate Mix above zero to use both effects. |
+| **Step bars** | Drag across the bars to draw up to 16 steps. An empty bar skips an arp note and closes the gate. |
 | **Step numbers** | Click to set the last step of the loop. |
 | **Gate Time** | How much of each step sounds. |
 | **Gate Mix** | How much the step pattern shapes the volume. With the arpeggiator off, it gates held notes. |
@@ -113,7 +117,32 @@ The clock starts with the first held note. It follows the host tempo but not the
 
 ### Effects
 
-The [Effects](docs/screenshots/fx.png) page runs saturation, phaser, chorus, two-band EQ, ping-pong delay, reverb and compressor in that order. For a dry program, set the amounts to zero and both EQ gains to 0 dB. The output stage rounds off peaks.
+The [Effects](docs/screenshots/fx.png) page runs saturation, phaser, chorus, two-band EQ, stereo delay, reverb and compressor in that order. For a dry program, set the amounts to zero and both EQ gains to 0 dB. The output stage rounds off peaks.
+
+[The response displays](docs/screenshots/fx-active.png) follow the base patch settings. A green lamp means the effect has a nonzero amount or EQ gain. You can drag the two square EQ points vertically to adjust Bass and Treble. Hold Shift for finer changes or double-click to reset.
+
+- **Saturation** shows a rising signal through the drive and tone stages. **Phaser** shows the full notch pattern in grey and the mix in green. **Chorus** shows the two moving delay times.
+- **[Delay](docs/screenshots/delay.png)** shows the left echoes above the line and the right echoes below it. Height estimates the level at 2 kHz, including damping. The view zooms to keep very short and very long rhythms readable.
+- **Reverb** previews the first 1.2 seconds of the stereo impulse response. The editor computes it at 12 kHz when Decay or Air changes. **Compressor** shows the gain curve before makeup gain, with a moving dot for the detector level.
+
+#### Delay patterns
+
+Try **Afterimage** with **Gallop**, a dotted sixteenth (**1/16 D**) and **Swing** around 35%. Play a short note. Turn Feedback down to zero to hear one pass of the pattern.
+
+- **[Division](docs/screenshots/divisions.png)** sets the length of a step independently of Arp & Gate. Pick a straight, triplet or dotted value from 1/64 to 1/1. Use − and + to halve or double it. The readout shows the step in milliseconds at the current tempo. MAX marks the three-second limit per step.
+- **[Pattern](docs/screenshots/patterns.png)** selects Ping Pong or one of 12 stereo rhythms. Scroll over the selector to audition them. Ping Pong alternates left and right, applying Feedback on every echo. Each rhythm places up to eight taps over four steps. Feedback repeats the whole phrase, so a denser rhythm doesn't feed back more often.
+- **Swing** delays the odd steps by up to half a step and keeps each pair the same length. Hover over Division to see when the first echo lands. In Ping Pong, the longer interval is capped at three seconds.
+
+The DAW's **Delay Time** lane keeps its original eight values. **Delay Scale** multiplies that time by 1/8 through 8. The editor sets both lanes as needed, so record both to automate the full grid. **Delay Pattern** and **Delay Swing** have their own lanes. Existing patches default to Ping Pong with 1× scale and zero swing.
+
+### DAW automation and MIDI
+
+All 182 sound parameters have named VST3 automation lanes. The [parameter map](docs/parameters.csv) lists their IDs, state keys, units, step counts and defaults. Run `just parameters` to read the map from a local build. The default build accepts automation while stopped and applies points at their supplied offsets during playback. Continuous controls still use the synth's smoothing.
+
+- **Filter sweeps** use **Cutoff** for A and **B Cutoff** for B. In hosts with text entry, try `2 kHz` for cutoff or `250 ms` for attack. The original A1 names **Waveform**, **Detune** and **Mix** refer to waveform, detune and blend.
+- **Arp & Gate** uses **Arpeggiator** for direction, **Note Gate** for Gate Time and **Trance Gate** for Gate Mix. Automate both Arpeggiator and Trance Gate to zero for the panel's Off action. **Internal Tempo** applies when there is no host tempo.
+- **Macros 1–4** respond to CC16–19 respectively. Assign each macro to one or more destinations in [Modulation](docs/modulation.md). Use the DAW's controller mapping to bind hardware directly to any other lane.
+- **Link**, page selection and the computer keyboard octave are editor controls. A linked filter drag records both parameter gestures. Host automation can still move either filter independently.
 
 ## Build
 
@@ -125,6 +154,7 @@ On Windows the recipes run in PowerShell and build with MinGW-w64 (`gcc`, `g++` 
 | --- | --- |
 | `just build` | Build everything. The bundle goes to `output/Awakth.vst3`, ad-hoc signed on macOS. |
 | `just test` | Build and run the tests: the engine and editor tests, and an offline VST3 host that loads the built bundle and checks automation. |
+| `just parameters` | Verify the VST3 automation interface and export `output/parameters.csv` from the default native build. |
 | `just warnings` | A strict warning pass (`-Wall -Wextra -Wpedantic -Werror`) over the headers. |
 | `just install` | Copy the bundle to the VST3 folder of the current user (table in [Install](#install)). |
 | `just ui` | Open the standalone. |
@@ -154,9 +184,9 @@ A note drives up to 36 oscillator voices. Saw and pulse edges use PolyBLEP. Detu
 
 | File | Content |
 | --- | --- |
-| [`dsp/Parameters.hpp`](dsp/Parameters.hpp) | The 179 automatable parameters with IDs, units and ranges. Hosts store the IDs, so new parameters go at the end. |
+| [`dsp/Parameters.hpp`](dsp/Parameters.hpp) | The 182 automatable parameters with IDs, units and ranges. Hosts store the IDs, so new parameters go at the end. |
 | [`dsp/Programs.hpp`](dsp/Programs.hpp) | The factory programs. |
-| [`dsp/Voice.hpp`](dsp/Voice.hpp), [`dsp/Engine.hpp`](dsp/Engine.hpp), [`dsp/Effects.hpp`](dsp/Effects.hpp), [`dsp/Tail.hpp`](dsp/Tail.hpp) | The voice, MIDI and clock, the effects, and the tail estimate. None of `dsp/` needs DPF. |
+| [`dsp/Voice.hpp`](dsp/Voice.hpp), [`dsp/Engine.hpp`](dsp/Engine.hpp), [`dsp/Effects.hpp`](dsp/Effects.hpp), [`dsp/Delay.hpp`](dsp/Delay.hpp), [`dsp/Tail.hpp`](dsp/Tail.hpp) | The voice, MIDI and clock, the effects, and the tail estimate. None of `dsp/` needs DPF. |
 | [`plugin/Processor.cpp`](plugin/Processor.cpp), [`plugin/Editor.cpp`](plugin/Editor.cpp) | The DPF plugin and editor. [`plugin/Surface.hpp`](plugin/Surface.hpp) draws the panel with NanoVG. |
 | [`plugin/ProgramMenu.hpp`](plugin/ProgramMenu.hpp) | The groups of the program menu. |
 

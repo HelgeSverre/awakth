@@ -1,5 +1,6 @@
 #include "Application.hpp"
 #include "ComputerKeyboard.hpp"
+#include "EffectPlots.hpp"
 #include "EnvelopeEdit.hpp"
 #include "ProgramMenu.hpp"
 #include "Programs.hpp"
@@ -24,7 +25,8 @@ class Editor final : public Surface {
     Rect anchor{};
     Hit drag{};
     float lastX = 0, lastY = 0, dragValue = 0, meter[2]{};
-    int hostBpm = 0, filterTab = 0, paired = -1;
+    float hostBpm = 0;
+    int filterTab = 0, paired = -1;
     bool linked = false;
     float linkOffset = 0;
     DGL_NAMESPACE::MouseCursor cursor = DGL_NAMESPACE::kMouseCursorArrow;
@@ -65,7 +67,7 @@ class Editor final : public Surface {
 #endif
         if (!instrument)
             return;
-        bool changed = false;
+        bool changed = updatePlots();
         auto decay = [&](int i, float value) {
             float peak = std::max(value, meter[i] * .88f);
             if (peak < .0005f)
@@ -78,9 +80,9 @@ class Editor final : public Surface {
         decay(0, instrument->left.load());
         decay(1, instrument->right.load());
         const float tempo = instrument->bpm.load();
-        const int bpm = instrument->hostTiming.load() && std::isfinite(tempo) && tempo > 0
-                            ? int(std::round(std::clamp(tempo, 40.f, 400.f)))
-                            : 0;
+        const float bpm = instrument->hostTiming.load() && std::isfinite(tempo) && tempo > 0
+                              ? std::clamp(tempo, 40.f, 400.f)
+                              : 0;
         if (bpm != hostBpm) {
             hostBpm = bpm;
             changed = true;
@@ -127,15 +129,14 @@ class Editor final : public Surface {
         add(programBrowser, Kind::Program);
         if (over(programBrowser))
             edge(programBrowser.inset(1), f.light);
-        int match = -1;
-        for (int i = 0; i < int(programs.size()); ++i)
-            if (p == programs[i].patch)
-                match = i;
-        if (match >= 0)
-            program = match;
-        label(195, 29, programs[program].kind, 11, f.sub, ALIGN_LEFT);
-        label(507, 29, std::string(programs[program].name) + (match < 0 ? " *" : ""), 17, f.light,
-              ALIGN_RIGHT);
+        line(587, 12, 587, 45, f.edge);
+        const char *tabs[] = {"SYNTH", "MODULATION", "EFFECTS"};
+        const float left[] = {605, 700, 817, 913};
+        for (int n = 0; n < 3; ++n) {
+            Rect tab{left[n], 13, left[n + 1] - left[n] - 6, 30};
+            add(tab, Kind::Tab, n);
+            button(tab, tabs[n], n == page, 12);
+        }
         glass({925, 11, 115, 35});
         for (int i = 0; i < 2; ++i) {
             label(936, 21 + 14 * i, i ? "R" : "L", 9, f.sub);
@@ -155,7 +156,7 @@ class Editor final : public Surface {
         Rect b{r.x + 2, r.y + 16, r.w - 4, r.h - 16};
         glass(b);
         if (sync) {
-            label(b.cx(), b.cy(), std::to_string(hostBpm), 12, f.ink);
+            label(b.cx(), b.cy(), std::to_string(std::lround(hostBpm)), 12, f.ink);
             return;
         }
         add(r, Kind::Knob, id);
@@ -430,30 +431,7 @@ class Editor final : public Surface {
         dial(1082, 493, 15, Gate, "GATE TIME");
         dial(1151, 493, 15, Trance, "GATE MIX");
     }
-    void effects() {
-        const char *titles[] = {"SATURATION", "PHASER", "CHORUS",    "EQUALIZER",
-                                "PING PONG",  "REVERB", "COMPRESSOR"};
-        const char *labels[] = {"DRIVE", "TONE",   "MIX", "RATE",     "MIX",      "RATE",
-                                "BASS",  "TREBLE", "MIX", "DIVISION", "FEEDBACK", "DAMP",
-                                "MIX",   "DECAY",  "AIR", "AMOUNT"};
-        for (int j = 0; j < 7; ++j) {
-            int start = j < 5 ? j * 2 : j == 5 ? 12 : 15;
-            int count = j < 4 ? 2 : j == 4 ? 4 : j == 5 ? 3 : 1;
-            float x = j < 4 ? 9 + 298 * j : j == 4 ? 9 : j == 5 ? 583 : 1015;
-            float w = j < 4 ? 288 : j == 4 ? 565 : j == 5 ? 423 : 176;
-            float y = j < 4 ? 65 : 258;
-            panel({x, y, w, 187}, std::to_string(j + 1) + "   " + titles[j]);
-            for (int k = 0; k < count; ++k) {
-                int id = Distortion + start + k;
-                float cx = x + w * (k + .5f) / count;
-                if (id == Division) {
-                    label(cx, y + 75, "DIVISION", 12, f.ink);
-                    select({cx - 49, y + 108, 98, 42}, id);
-                } else
-                    dial(cx, y + 111, 30, id, labels[start + k]);
-            }
-        }
-    }
+#include "Effects.inc"
     void footer() {
         for (int n = 0; n < 3; ++n) {
             Rect r{20.f + 74 * n, 542, 69, 27};
@@ -475,12 +453,10 @@ class Editor final : public Surface {
             label(r.cx(), r.cy(), display(ids[i], p[ids[i]]), 12, f.light);
         }
         line(827, 542, 827, 572, f.edge);
-        const char *tabs[] = {"SYNTH", "MODULATION", "EFFECTS"};
-        const float left[] = {844, 948, 1077, 1185};
-        for (int n = 0; n < 3; ++n) {
-            Rect tab{left[n], 542, left[n + 1] - left[n] - 6, 28};
-            add(tab, Kind::Tab, n);
-            button(tab, tabs[n], n == page, 12);
+        for (int n = 0; n < 4; ++n) {
+            const float x = 862 + 87 * n;
+            label(x, 556, "M" + std::to_string(n + 1), 12, f.ink);
+            dial(x + 31, 556, 14, Macro + n, "", false, true);
         }
         line(0, 581, 1200, 581, blackInk, 2);
     }
@@ -503,54 +479,60 @@ class Editor final : public Surface {
         return nullptr;
     }
     void statusDisplay() {
-        line(587, 12, 587, 45, f.edge);
         auto control = held >= 0 ? drag : target();
         int id = held >= 0 ? held : control.id;
         if (entry.id >= 0) {
-            label(609, 29, specs[entry.id].name, 13, f.sub, ALIGN_LEFT);
-            label(900, 29, entry.invalid ? "Outside range" : "Enter to apply   Esc to cancel", 12,
+            label(195, 29, specs[entry.id].name, 13, f.sub, ALIGN_LEFT);
+            label(507, 29, entry.invalid ? "Outside range" : "Enter to apply   Esc to cancel", 12,
                   entry.invalid ? warning : f.secondary, ALIGN_RIGHT);
         } else if (!popup && control.kind == Kind::GateOnly) {
-            label(753, 29, "Pulse held notes without retriggering", 13, f.ink);
+            label(351, 29, "Pulse held notes without retriggering", 13, f.ink);
         } else if (!popup && control.kind == Kind::Value && id == Length) {
-            label(753, 29, "End loop at step " + std::to_string(control.option), 13, f.ink);
+            label(351, 29, "End loop at step " + std::to_string(control.option), 13, f.ink);
         } else if (!popup && control.kind == Kind::Value && id == Arp && !control.option) {
-            label(753, 29, "Stop arp and gate", 13, f.ink);
+            label(351, 29, "Stop arp and gate", 13, f.ink);
         } else if (!popup && control.kind == Kind::FilterLink) {
-            label(753, 29, linked ? "Edit filters independently" : "Move both filters together", 13,
+            label(351, 29, linked ? "Edit filters independently" : "Move both filters together", 13,
                   f.ink);
         } else if (!popup && control.kind == Kind::FilterTab) {
-            label(753, 29, id == 0 ? "Filter A    /    A1 + A2" : "Filter B    /    B1 + B2", 13,
+            label(351, 29, id == 0 ? "Filter A    /    A1 + A2" : "Filter B    /    B1 + B2", 13,
                   f.ink);
+        } else if (!popup && (id == Division || id == DelayShift)) {
+            label(195, 29, "Delay  " + delayClock().label(), 13, f.sub, ALIGN_LEFT);
+            label(507, 29, "First echo  " + firstEcho(), 13, f.secondary, ALIGN_RIGHT);
+        } else if (!popup && id >= Macro && id < Macro + 4 && control.kind == Kind::Knob) {
+            const int n = id - Macro;
+            label(195, 29, "M" + std::to_string(n + 1) + "   /   CC" + std::to_string(16 + n), 12,
+                  f.sub, ALIGN_LEFT);
+            label(354, 29, macroSummary(n), 12, f.ink);
+            label(507, 29, display(id, p[id]), 14, f.secondary, ALIGN_RIGHT);
         } else if (!popup && partner(id) >= 0) {
             const int field = (id - layer(0)) % LayerSize;
-            label(609, 29, specs[layer(0) + field].name, 12, f.sub, ALIGN_LEFT);
+            label(195, 29, specs[layer(0) + field].name, 12, f.sub, ALIGN_LEFT);
             for (int n = 0; n < 2; ++n) {
                 const int param = layer(n) + field;
-                label(802 + 105 * n, 29, (n ? "B  " : "A  ") + display(param, p[param]), 12,
+                label(400 + 107 * n, 29, (n ? "B  " : "A  ") + display(param, p[param]), 12,
                       n == filterTab ? f.secondary : white, ALIGN_RIGHT);
             }
         } else if (!popup && id >= 0 && control.kind != Kind::Tab) {
-            label(611, 29, specs[id].name, 13, f.sub, ALIGN_LEFT);
+            label(195, 29, specs[id].name, 13, f.sub, ALIGN_LEFT);
             float value = control.kind == Kind::Value ? control.option : p[id];
             const bool envelope = control.kind == Kind::EnvelopeValue ||
                                   control.kind == Kind::TimeHandle ||
                                   control.kind == Kind::LevelHandle;
             const char *hint = envelope && held < 0 ? envelopeHint(id) : nullptr;
             const auto detail = envelope ? envelopeDetail(id, value) : display(id, value);
-            label(900, 29, hint ? hint : detail, hint ? 12 : 14, f.secondary, ALIGN_RIGHT);
+            label(507, 29, hint ? hint : detail, hint ? 12 : 14, f.secondary, ALIGN_RIGHT);
         } else {
-            int enabled = 0, voices = 0;
-            for (int n = 0; n < 4; ++n) {
-                if (p[osc(n) + Enabled]) {
-                    ++enabled;
-                    voices += int(p[osc(n) + Unison]);
-                }
-            }
-            label(613, 29, "OSCILLATORS", 11, f.sub, ALIGN_LEFT, true, .45f);
-            label(719, 29, std::to_string(enabled) + " / 4", 13, f.ink);
-            label(763, 29, "VOICES / NOTE", 11, f.sub, ALIGN_LEFT, true, .45f);
-            label(896, 29, std::to_string(voices), 13, f.ink, ALIGN_RIGHT);
+            int match = -1;
+            for (int i = 0; i < int(programs.size()); ++i)
+                if (p == programs[i].patch)
+                    match = i;
+            if (match >= 0)
+                program = match;
+            label(195, 29, programs[program].kind, 11, f.sub, ALIGN_LEFT);
+            label(507, 29, std::string(programs[program].name) + (match < 0 ? " *" : ""), 17, f.light,
+                  ALIGN_RIGHT);
         }
     }
     static constexpr float wheelInset = 8;
@@ -656,6 +638,10 @@ class Editor final : public Surface {
         box({0, 0, W, H}, fade(blackInk, .47f));
         if (menu == bank)
             return programList();
+        if (menu == Division)
+            return divisionList();
+        if (menu == DelayPattern)
+            return patternList();
         if (specs[menu].options == mod::sources)
             return sourceList();
         if (specs[menu].options == mod::destinations.data())
@@ -719,6 +705,7 @@ class Editor final : public Surface {
         switch (h.kind) {
         case Kind::Knob:
         case Kind::EnvelopeValue:
+        case Kind::EqHandle:
         case Kind::LevelHandle:
         case Kind::Wheel:
             next = kMouseCursorUpDown;
@@ -842,6 +829,8 @@ class Editor final : public Surface {
                 delta = (mx - lastX) / EnvelopePlot::timeDrag;
             if (drag.kind == Kind::EnvelopeValue)
                 delta = (lastY - my + mx - lastX) / EnvelopePlot::valueDrag;
+            if (drag.kind == Kind::EqHandle)
+                delta = (lastY - my) / eqTravel;
             if (drag.kind == Kind::LevelHandle)
                 delta = (lastY - my) / EnvelopePlot::rise;
             dragValue = std::clamp(dragValue + (fine ? .1f : 1.f) * delta, 0.f, 1.f);
@@ -873,6 +862,8 @@ class Editor final : public Surface {
             if (h.kind == Kind::Item) {
                 if (menu == bank)
                     load(h.id);
+                else if (menu == Division)
+                    setDelayClock({h.id / 3, h.id % 3});
                 else
                     adjust(menu, h.id);
             }
@@ -908,7 +899,10 @@ class Editor final : public Surface {
         case Kind::Nudge:
             focus = id;
             previous = -1;
-            change(id, p[id] + h.option);
+            if (id == DelayShift)
+                shiftClock(h.option);
+            else
+                change(id, p[id] + h.option);
             break;
         case Kind::Prev:
             load(program - 1);
@@ -970,6 +964,8 @@ class Editor final : public Surface {
         return true;
     }
     void nudge(int id, float delta) {
+        if (id == Division || id == DelayShift)
+            return shiftClock(delta > 0 ? 1 : -1);
         const auto &s = specs[id];
         if (s.unit == Unit::Seconds && id != Glide) {
             adjust(id, nudgeTime(p[id], delta));
@@ -983,8 +979,8 @@ class Editor final : public Surface {
         auto h = target();
         if (menu >= 0 || held >= 0 || entry.id >= 0 ||
             !(h.kind == Kind::Knob || h.kind == Kind::EnvelopeValue || h.kind == Kind::TimeHandle ||
-              h.kind == Kind::LevelHandle || h.kind == Kind::Choice || h.kind == Kind::Slider ||
-              h.kind == Kind::Bar || h.kind == Kind::Nudge) ||
+              h.kind == Kind::LevelHandle || h.kind == Kind::EqHandle || h.kind == Kind::Choice ||
+              h.kind == Kind::Slider || h.kind == Kind::Bar || h.kind == Kind::Nudge) ||
             !e.delta.getY())
             return false;
         focus = h.id;

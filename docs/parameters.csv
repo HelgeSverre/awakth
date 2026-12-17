@@ -178,3 +178,6 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2257,Macro 2,macro_2,%,0,0,100,0
 2258,Macro 3,macro_3,%,0,0,100,0
 2259,Macro 4,macro_4,%,0,0,100,0
+2260,Delay Scale,delay_scale,,6,1/8x,8x,1x
+2261,Delay Pattern,delay_pattern,,12,Ping Pong,Rush,Ping Pong
+2262,Delay Swing,delay_swing,%,0,0,100,0

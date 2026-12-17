@@ -1,4 +1,5 @@
 #pragma once
+#include "Delay.hpp"
 #include "Modulation.hpp"
 
 #include <algorithm>
@@ -73,7 +74,10 @@ enum Id {
     Step,
     MoreRoutes = Step + 16,
     Macro = MoreRoutes + (mod::routes - originalRoutes) * 3,
-    Count = Macro + 4
+    DelayShift = Macro + 4,
+    DelayPattern,
+    DelaySwing,
+    Count
 };
 constexpr int route(int n) {
     return n < originalRoutes ? firstRoute + n * 3 : MoreRoutes + (n - originalRoutes) * 3;
@@ -87,6 +91,10 @@ inline constexpr const char *arps[] = {"Off", "Up", "Down", "Up + Down", "Random
 inline constexpr const char *divisions[] = {"1/32", "1/16 T", "1/16", "1/8 T",
                                             "1/8",  "1/8 D",  "1/4",  "1/2"};
 inline constexpr float beats[] = {.125f, 1.f / 6, .25f, 1.f / 3, .5f, .75f, 1, 2};
+inline constexpr const char *delayScales[] = {"1/8x", "1/4x", "1/2x", "1x", "2x", "4x", "8x"};
+inline float delayBeats(float division, float shift) {
+    return beats[int(division)] * delay::scales[3 + int(shift)];
+}
 inline constexpr const char *switches[] = {"Off", "On"};
 inline constexpr const char *phases[] = {"Drift", "Reset"};
 inline constexpr const char *syncs[] = {"Free", "1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars"};
@@ -207,6 +215,10 @@ inline auto makeSpecs() {
     put(Treble, "Treble", 1, -12, 12, U::Db);
     put(Echo, "Delay", .19f);
     put(Division, "Delay Time", 5, 0, 7, U::Integer, divisions);
+    put(DelayShift, "Delay Scale", 0, -3, 3, U::Integer, delayScales);
+    put(DelayPattern, "Delay Pattern", 0, 0, delay::patternNames.size() - 1, U::Integer,
+        delay::patternNames.data());
+    put(DelaySwing, "Delay Swing", 0);
     put(Feedback, "Feedback", .39f, 0, .92f);
     put(Damp, "Delay Damping", .33f);
     put(Reverb, "Reverb", .21f);

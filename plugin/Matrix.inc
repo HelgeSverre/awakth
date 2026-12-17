@@ -35,13 +35,32 @@ void routeColumn(float x, int first) {
             box(row, fade(blackInk, .34f), 0);
     }
 }
+std::string macroSummary(int n) const {
+    int routes = 0, destination = 0;
+    for (int j = 0; j < mod::routes; ++j) {
+        if (p[route(j)] == mod::Macro1 + n) {
+            ++routes;
+            destination = route(j) + 1;
+        }
+    }
+    if (!routes)
+        return "Unassigned";
+    if (routes == 1)
+        return display(destination, p[destination]);
+    return std::to_string(routes) + " routes";
+}
 void matrix() {
     routeColumn(9, 0);
     routeColumn(498, 8);
-    panel({987, 65, 204, 187}, "MACROS");
+    panel({987, 65, 204, 187}, "MACRO ROUTING");
     for (int n = 0; n < 4; ++n) {
-        const float x = 1040 + 98 * (n % 2), y = 133 + 76 * (n / 2);
-        dial(x, y, 15, Macro + n, "M" + std::to_string(n + 1));
+        const float y = 119 + n * 37;
+        if (n)
+            line(999, y - 18, 1179, y - 18, fade(f.edge, .55f));
+        label(1001, y, "M" + std::to_string(n + 1), 12, f.ink, ALIGN_LEFT);
+        label(1029, y, "CC" + std::to_string(16 + n), 11, f.sub, ALIGN_LEFT);
+        const auto target = macroSummary(n);
+        label(1178, y, target, 11.5f, target == "Unassigned" ? silver : f.light, ALIGN_RIGHT);
     }
     lfoPair(987);
 }
@@ -64,7 +83,7 @@ void sourceList() {
     // Group related inputs without reordering their published numeric IDs.
     using namespace awakth::mod;
     constexpr int groups[][11] = {
-        {Off, Lfo1, Lfo2, Lfo1Positive, Lfo2Positive, Amp, Filter, AmpA, AmpB, FilterA, FilterB},
+        {Off, Lfo1, Lfo2, Lfo1Positive, Lfo2Positive, Amp, mod::Filter, AmpA, AmpB, FilterA, FilterB},
         {mod::Velocity, InverseVelocity, ReleaseVelocity, mod::Key, KeyPositive, NoteGate, NoteAge,
          NoteRandom, Alternate, -1, -1},
         {mod::Wheel, mod::Bend, Pressure, PolyPressure, Breath, Foot, Expression, Pedal, Timbre,

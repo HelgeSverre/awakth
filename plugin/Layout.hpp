@@ -68,6 +68,7 @@ enum class Kind {
     Value,
     TimeHandle,
     LevelHandle,
+    EqHandle,
     EnvelopeValue,
     Item,
     Wheel

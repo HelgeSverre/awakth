@@ -1,8 +1,9 @@
 // Only compiled into the developer capture executable.
 int ticks = 0, scene = 0;
 bool captured = false;
-static constexpr const char *files[] = {"synth", "matrix",  "fx",           "linked", "programs",
-                                        "entry", "sources", "destinations", "arp",    "gate"};
+static constexpr const char *files[] = {
+    "synth", "matrix", "fx",        "linked", "programs", "entry", "sources",   "destinations",
+    "arp",   "gate",   "fx-active", "fx-dry", "fx-max",   "delay", "divisions", "patterns"};
 static constexpr int scenes = sizeof(files) / sizeof(*files);
 std::array<bool, Count> reachable{};
 void prepareScene() {
@@ -11,12 +12,41 @@ void prepareScene() {
     entry = {};
     linked = scene == 3;
     filterTab = linked ? 1 : 0;
-    p = programs[linked ? 7 : 0].patch;
+    program = linked ? 7 : 0;
+    p = programs[program].patch;
     if (scene == 8 || scene == 9) {
         const char *name = scene == 8 ? "Climbing Arp" : "Gated Supersaw";
         for (const auto &patch : programs)
             if (std::string(patch.name) == name)
                 p = patch.patch;
+    }
+    if (scene == 10) {
+        p[Distortion] = .42f;
+        p[Phaser] = .68f;
+        p[Bass] = 4;
+        p[Treble] = -2;
+        p[Echo] = .36f;
+        p[Division] = 3;
+        p[Feedback] = .74f;
+        p[Damp] = .07f;
+        p[Tail] = .79f;
+        p[Comp] = .55f;
+    }
+    if (scene == 11 || scene == 12) {
+        for (int id = Distortion; id <= Comp; ++id)
+            p[id] = scene == 12 ? specs[id].hi : 0;
+    }
+    if (scene >= 13) {
+        p[Echo] = .52f;
+        p[DelayPattern] = 3;
+        p[Division] = 5;
+        p[DelayShift] = -1;
+        p[DelaySwing] = .36f;
+        p[Feedback] = .58f;
+        if (scene == 14 || scene == 15) {
+            menu = scene == 14 ? Division : DelayPattern;
+            anchor = scene == 14 ? Rect{133, 383, 58, 30} : Rect{339, 263, 136, 22};
+        }
     }
     if (scene == 4) {
         menu = bank;
@@ -83,6 +113,55 @@ void exerciseControls() {
         }
         return;
     }
+    if (scene == 14 || scene == 15) {
+        const int id = menu;
+        const int count = id == Division ? 21 : int(std::size(delay::patterns));
+        require(int(hits.size()) == count, "delay menu size");
+        for (int j = 0; j < count; ++j) {
+            menu = id;
+            gesture(Kind::Item, j);
+            require(menu == -1, "delay menu closes");
+            if (id == Division)
+                require(delayClock().row * 3 + delayClock().column == j, "delay clock selection");
+            else
+                require(p[id] == j, "delay pattern selection");
+        }
+        return;
+    }
+    if (page == 2) {
+        if (scene == 13) {
+            gesture(Kind::Nudge, DelayShift, 1);
+            require(delayClock().label() == "1/8 D", "double delay");
+            gesture(Kind::Nudge, DelayShift, -1);
+            require(delayClock().label() == "1/16 D", "halve delay");
+            gesture(Kind::Knob, DelaySwing, 0, 0, -20);
+            require(p[DelaySwing] > .36f, "swing drag");
+            for (int id : {Division, DelayPattern}) {
+                gesture(Kind::Choice, id);
+                require(menu == id, "open delay menu");
+                menu = -1;
+            }
+        }
+        for (int id : {Bass, Treble}) {
+            const float v = p[id], d = v > 6 ? -1 : 1;
+            gesture(Kind::EqHandle, id, 0, 0, -d * eqTravel * .25f);
+            require(std::abs(p[id] - v - d * 6) < .01f, "EQ display drag");
+            change(id, v);
+        }
+        if (scene >= 10)
+            return;
+    }
+    if (entry.id < 0) {
+        for (int n = 0; n < 4; ++n) {
+            int id = Macro + n;
+            const float value = p[id];
+            previous = -1;
+            gesture(Kind::Knob, id, 0, 0, value < .5f ? -31.f : 31.f);
+            require(std::abs(std::abs(p[id] - value) - .2f) < .0001f, "macro on every page");
+            change(id, value);
+        }
+        previous = -1;
+    }
     if (page == 1) {
         for (int n = 0; n < mod::routes; ++n) {
             int id = route(n) + 2;
@@ -96,6 +175,10 @@ void exerciseControls() {
         require(std::abs(p[Macro + 3] - .5f) < .0001f, "macro movement");
     }
     if (scene == 0) {
+        for (int target : {1, 2, 0}) {
+            gesture(Kind::Tab, target);
+            require(page == target && p == programs[0].patch, "navigation preserves the patch");
+        }
         gesture(Kind::Prev, -1);
         require(p == programs.back().patch, "previous preset wraps to the last patch");
         gesture(Kind::Next, -1);
@@ -230,7 +313,7 @@ void captureIdle() {
         getApp().quit();
         return;
     }
-    page = scene == 6 || scene == 7 ? 1 : scene >= 3 ? 0 : scene;
+    page = scene >= 10 ? 2 : scene == 6 || scene == 7 ? 1 : scene >= 3 ? 0 : scene;
     repaint();
 }
 void onDisplay() override {

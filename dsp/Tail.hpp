@@ -29,10 +29,13 @@ template <class Parameter> float tailSeconds(Parameter value, float bpm) {
     };
     float length = 1.16f * release + .04f;
     if (value(Echo) > 0 || connected[mod::Delay]) {
-        float delay = beats[int(value(Division))] * 60 / tempo;
-        if (connected[mod::DelayTime])
-            delay = std::min(3.f, 4 * delay);
-        length += repeats(connected[mod::Feedback] ? specs[Feedback].hi : value(Feedback)) * delay;
+        const float step =
+            std::min(delay::maxSeconds, delayBeats(value(Division), value(DelayShift)) * 60 / tempo *
+                                            (connected[mod::DelayTime] ? 4 : 1));
+        const float count = repeats(connected[mod::Feedback] ? specs[Feedback].hi : value(Feedback));
+        length += value(DelayPattern) ? count * 4 * step
+                                      : count * step + delay::classicOffset(step, delay::maxSeconds,
+                                                                            value(DelaySwing));
     }
     if (value(Reverb) > 0 || connected[mod::Reverb])
         length += .048f * repeats(.46f + .497f * (connected[mod::Decay] ? 1.f : value(Tail)));

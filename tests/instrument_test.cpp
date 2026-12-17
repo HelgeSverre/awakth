@@ -1,4 +1,5 @@
 #include "ComputerKeyboard.hpp"
+#include "EffectPlots.hpp"
 #include "Engine.hpp"
 #include "EnvelopeEdit.hpp"
 #include "Layout.hpp"
@@ -631,6 +632,128 @@ void stress() {
     e.reset(initial());
     CHECK(measure(e, 10000).peak == 0);
 }
+void effectDisplays() {
+    // Compare plotted curves to a DFT of the audio implementation's impulse.
+    for (float sr : {44100.f, 48000.f, 96000.f}) {
+        auto p = initial();
+        p[Bass] = 6;
+        p[Treble] = -4;
+        p[Phaser] = .73f;
+        const float pole = fx::phaserPole(.09f);
+        plots::Equalizer eq(p, sr);
+        for (float x : {0.f, .15f, .5f, .75f, .9f, 1.f}) {
+            Strip strip;
+            std::complex<double> measured{};
+            const double step = -tau * plots::frequencyAt(x, sr) / sr;
+            for (int i = 0; i < 2048; ++i) {
+                float response = strip.process(i == 0 ? 1.f : 0.f, p, pole, eq.bass, eq.treble,
+                                               eq.lowGain, eq.highGain);
+                measured += double(response) * std::polar(1., i * step);
+            }
+            const float db = eq.db(x) + plots::phaserDb(x, sr, pole, p[Phaser]);
+            CHECK(std::abs(plots::decibels(float(std::abs(measured))) - db) < .002f);
+            CHECK(std::isfinite(plots::phaserDb(x, sr, pole, 1)));
+            CHECK(plots::compressed(x, 0) == x);
+            CHECK(plots::compressed(x, 1) <= x);
+        }
+    }
+    plots::Room room;
+    auto tail = [&](float decay, float air) {
+        Patch p{};
+        p[Tail] = decay;
+        p[Air] = air;
+        room.update(p);
+        float total = 0;
+        for (int i = 0; i < room.bins; ++i) {
+            auto sample = room.peaks[i];
+            CHECK(std::isfinite(sample.l + sample.r));
+            if (i > room.bins / 3)
+                total += sample.l + sample.r;
+        }
+        return total;
+    };
+    const float shortTail = tail(0, 1), longTail = tail(1, 1);
+    CHECK(longTail > shortTail && longTail == tail(1, 1));
+    CHECK(tail(1, 0) < longTail);
+}
+void delayPatterns() {
+    for (int i = 0; i < 8; ++i) {
+        CHECK(delay::clock(i, 0).label() == divisions[i]);
+        CHECK(delayBeats(i, 0) == beats[i]);
+    }
+    const float factors[3] = {2.f / 3, 1, 1.5f};
+    for (int row = 0; row < 7; ++row)
+        for (int col = 0; col < 3; ++col) {
+            const int base = delay::closestBase({row, col});
+            const int shift = row - delay::original[base].row;
+            CHECK(specs[DelayShift].clamp(shift) == shift);
+            CHECK(delay::clock(base, shift).column == col);
+            CHECK(delayBeats(base, shift) == std::ldexp(factors[col], row - 4));
+        }
+
+    Patch p{};
+    p[Echo] = 1;
+    p[Division] = 4;
+    p[DelayShift] = -1; // 1/16 at 120 BPM, 6000 samples
+    p[DelaySwing] = .5f;
+    p[Feedback] = .5f;
+    Rack rack;
+    rack.prepare(48000);
+    auto value = [&](int id) { return p[id]; };
+    // Fourteen feedback passes to -80 dB, plus the initial echo.
+    CHECK(std::abs(tailSeconds(value, 120) - (.04f + 15 * .125f + .03125f)) < 1.e-5f);
+    // Odd clock steps move 1500 samples. Both pairs still take 24000 samples.
+    constexpr int times[] = {3750, 7500, 9750, 12000, 15750, 19500, 21750, 24000};
+    for (int pattern = 0; pattern < int(std::size(delay::patterns)); ++pattern) {
+        p[DelayPattern] = pattern;
+        if (pattern)
+            CHECK(std::abs(tailSeconds(value, 120) - (.04f + 15 * .5f)) < 1.e-5f);
+        rack.reset();
+        rack.control(p);
+        rack.process({.1f, .1f}, p, 24000);
+        float first = 0;
+        int next = 0;
+        for (int i = 1; i <= 48000; ++i) {
+            const auto out = rack.process({}, p, 24000);
+            const float peak = std::max(std::abs(out.l), std::abs(out.r));
+            if (i != times[next % 8] + (next / 8) * 24000) {
+                if (!first)
+                    CHECK(peak == 0);
+                continue;
+            }
+            const float g = pattern ? delay::patterns[pattern].taps[next % 8]
+                                    : (next % 2 == 0   ? 0
+                                       : next % 4 == 1 ? 1
+                                                       : -1);
+            if (!g) {
+                CHECK(peak < 1.e-5f);
+            } else {
+                CHECK(peak > .0003f && (out.l > out.r) == (g > 0));
+                if (!first) {
+                    CHECK(i == 6000 * delay::firstStep(pattern, .5f));
+                    first = peak;
+                }
+                if (pattern && i == 24000 + 6000 * delay::firstStep(pattern, .5f))
+                    CHECK(peak > .46f * first && peak < .51f * first);
+            }
+            ++next;
+        }
+        CHECK(next == 16 && first > 0);
+    }
+    // At the slow end, the last tap can use the entire twelve-second line.
+    p[DelayPattern] = 2;
+    p[Division] = 7;
+    p[DelayShift] = 2;
+    p[Feedback] = 0;
+    CHECK(tailSeconds(value, 60) > 12 && tailSeconds(value, 60) < 12.1f);
+    rack.prepare(8000);
+    rack.reset();
+    rack.control(p);
+    rack.process({.1f, .1f}, p, 8000);
+    for (int i = 1; i < 96000; ++i)
+        rack.process({}, p, 8000);
+    CHECK(rack.process({}, p, 8000).r > .04f);
+}
 void effectsAndClock() {
     Patch p = initSaw();
     auto value = [&](int id) { return p[id]; };
@@ -702,6 +825,8 @@ int main() {
     pitchAndWidth();
     lifecycle();
     layerRelease();
+    effectDisplays();
+    delayPatterns();
     effectsAndClock();
     matrixAudio();
     stress();

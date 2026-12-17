@@ -16,7 +16,13 @@ Start with the factory sound. These examples leave its first two wheel assignmen
 | 6 | Velocity | A Amp Release | −20% | Play hard for tighter note endings. |
 | 7 | Macro 2 | Delay Mix | +35% | Turn M2 up to bring the repeats forward. |
 
-Each macro ranges from 0 to 1. Assign the same macro to several rows to move more than one control. For example, add **Macro 2 → Reverb Mix** at +20% and **Macro 2 → A Cutoff** at −10% to soften the dry lead while opening up the space behind it.
+M1–M4 stay above the keyboard on every page. Hover a knob to see its assignment and precise value in the preset display. **Macro Routing** shows the MIDI CC and destination for each macro, or its route count if it has several. Each macro ranges from 0 to 1. Assign the same macro to several rows to move more than one control. For example, add **Macro 2 → Reverb Mix** at +20% and **Macro 2 → A Cutoff** at −10% to soften the dry lead while opening up the space behind it.
+
+### Hardware control
+
+The four performance macros also accept **CC16, CC17, CC18 and CC19** in order. Assign **Macro 1** to **A Cutoff**, leave M1 at zero and turn a hardware knob that sends CC16. Each MIDI channel can raise its own macro value above the value set by the patch or host. Returning the knob to zero leaves the programmed value intact. CC1 works the same way for the mod wheel. CC121 resets these live offsets.
+
+The matrix also accepts breath (CC2), foot (CC4), volume (CC7), pan (CC10), expression (CC11), sustain (CC64), timbre (CC74), pitch bend, channel pressure and poly pressure. Sustain and pitch bend also perform their normal playing functions. For direct control of a named VST3 parameter, use your host's MIDI mapping and the [automation list](parameters.csv).
 
 ## Picking a destination
 
@@ -27,7 +33,7 @@ Under **Voice**, click **All** for both layers or **A** or **B** for just one. U
 - **Voice** covers pitch, fine tuning, level, pan, unison, vibrato, pulse width, filter controls and both ADSRs. The envelope time controls keep their logarithmic scale. **Vibrato** varies the pitch using LFO 1.
 - **Oscillator** adjusts each generator independently. **Pulse Width** is audible on the pulse waveform. With no modulation the duty cycle is 50%. Detune, width and blend need more than one unison voice.
 - **LFO / Performance** includes free and synced LFO rates, LFO depths, glide, velocity sensitivity, gate duration and gate mix. Changes to synced rates multiply the speed of the selected division. Glide applies in Mono and Legato.
-- **Effects / Out** covers the effects rack and master level. Delay time varies continuously around the selected beat division and is limited to three seconds. Moving it while audio is in the delay also changes the pitch of the repeats.
+- **Effects / Out** covers the effects rack and master level. Delay Time stretches or shrinks the selected division and all its taps together, from a quarter to four times the base step. The step is limited to three seconds, for a maximum four-step phrase of twelve seconds. Moving it while audio is in the delay also changes the pitch of the repeats.
 - **Route Depth** varies another row's amount. A zero base amount is useful when a macro or wheel should introduce an effect gradually. Depth assignments use their own base amounts. They do not recursively modulate other depth assignments.
 
 The 139 destinations count each scope separately. Waveform and filter type, oscillator power, voice counts and sequencer modes remain direct switches. Control positions show the saved patch values. Modulation leaves those values intact.

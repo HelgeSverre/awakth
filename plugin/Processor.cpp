@@ -128,6 +128,10 @@ class Processor final : public Instrument {
             l = std::max(l, std::abs(s.l));
             r = std::max(r, std::abs(s.r));
         }
+        const auto motion = synth.effectMotion();
+        sweep.store(motion.sweep, std::memory_order_relaxed);
+        spin.store(motion.spin, std::memory_order_relaxed);
+        detector.store(motion.detector, std::memory_order_relaxed);
         left.store(l);
         right.store(r);
         playing.store(synth.voiceCount());
