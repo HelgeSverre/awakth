@@ -15,6 +15,7 @@ cmake --build "$build" --target AwakthCapture-jack
 mkdir -p "$build/captures" "$dest"
 cd "$build/captures"
 DPF_SCALE_FACTOR=1 ../bin/AwakthCapture
-for state in synth matrix fx linked programs entry sources destinations arp gate fx-active delay divisions patterns filters serial split; do
+DPF_SCALE_FACTOR=1.5 AWAKTH_CAPTURE_COVER=1 ../bin/AwakthCapture
+for state in awakth-glass-shimmer synth matrix fx linked programs entry sources destinations arp gate fx-active delay divisions patterns filters serial split; do
   ffmpeg -loglevel error -y -i "$state.ppm" -frames:v 1 "$dest/$state.png"
 done

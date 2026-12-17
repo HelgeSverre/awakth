@@ -1,14 +1,44 @@
 // Only compiled into the developer capture executable.
 int ticks = 0, scene = 0;
 bool captured = false;
+const bool cover = std::getenv("AWAKTH_CAPTURE_COVER") != nullptr;
 static constexpr const char *files[] = {"synth",     "matrix",  "fx",           "linked", "programs",
                                         "entry",     "sources", "destinations", "arp",    "gate",
                                         "fx-active", "fx-dry",  "fx-max",       "delay",  "divisions",
                                         "patterns",  "filters", "serial",       "split"};
 static constexpr int scenes = sizeof(files) / sizeof(*files);
 std::array<bool, Count> reachable{};
+// Freeze a chord from the actual engine for the README, without playing it
+// through the audio device. The normal Synth capture stays on First Light.
+void prepareCover() {
+    if (notes)
+        return;
+    const auto patch = std::find_if(programs.begin(), programs.end(), [](const auto &program) {
+        return std::string(program.name) == "Glass Shimmer";
+    });
+    require(patch != programs.end(), "README preset");
+    program = int(patch - programs.begin());
+    p = patch->patch;
+    Engine engine;
+    engine.prepare(48000);
+    engine.reset(p);
+    for (int key : {50, 57, 60, 65, 76})
+        engine.midi(0x90, key, 102);
+    for (int i = 0; i < 24000; ++i) {
+        const Stereo s = engine.sample();
+        if (i >= 24000 - 1024) {
+            meter[0] = std::max(meter[0], std::abs(s.l));
+            meter[1] = std::max(meter[1], std::abs(s.r));
+        }
+    }
+    notes = engine.keyboard(typing.firstNote());
+    playing = engine.voiceCount();
+    require(playing == 5 && notes && meter[0] > 0 && meter[1] > 0, "README chord");
+}
 void prepareScene() {
     mx = my = -1;
+    if (cover)
+        return prepareCover();
     held = previous = menu = -1;
     entry = {};
     linked = scene == 3;
@@ -352,6 +382,8 @@ void captureIdle() {
     if (++ticks < 15)
         return;
     if (captured) {
+        if (cover)
+            return getApp().quit();
         ++scene;
         captured = false;
         ticks = 0;
@@ -392,7 +424,7 @@ void onDisplay() override {
     std::vector<unsigned char> pixels(3 * w * h);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, pixels.data());
-    std::string path = std::string(files[scene]) + ".ppm";
+    std::string path = std::string(cover ? "awakth-glass-shimmer" : files[scene]) + ".ppm";
     if (auto *out = std::fopen(path.c_str(), "wb")) {
         std::fprintf(out, "P6\n%d %d\n255\n", w, h);
         for (int row = h - 1; row >= 0; --row)
@@ -400,6 +432,7 @@ void onDisplay() override {
         std::fclose(out);
     } else
         std::exit(1);
-    exerciseControls();
+    if (!cover)
+        exerciseControls();
     captured = true;
 }

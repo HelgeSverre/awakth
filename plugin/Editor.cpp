@@ -9,6 +9,7 @@
 #include "Window.hpp"
 #include <chrono>
 #ifdef AWAKTH_CAPTURE
+#include "Engine.hpp"
 #include <cstdlib>
 #endif
 

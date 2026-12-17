@@ -9,7 +9,7 @@
 
 Four oscillators in two layers, each oscillator a stack of up to nine detuned voices. Two filters, four envelopes, two LFOs, an arpeggiator with a trance gate, a modulation matrix and an effects rack. 44 factory programs.
 
-![Awakth's Synth page with the First Light preset and both filter cutoffs](docs/screenshots/synth.png)
+![Awakth playing Glass Shimmer with all four oscillators and both filters active](docs/screenshots/awakth-glass-shimmer.png)
 
 | Filters | Modulation | Effects |
 | :---: | :---: | :---: |
@@ -83,7 +83,7 @@ The mod wheel does something in every program: vibrato on leads, keys and the ch
 
 ### Controls
 
-Switch between **Synth**, **Filters**, **Modulation** and **Effects** at the top. The four macro knobs stay above the keyboard on every page. Hover a control to see its name and value in the preset display.
+Switch between [**Synth**](docs/screenshots/synth.png), **Filters**, **Modulation** and **Effects** at the top. The four macro knobs stay above the keyboard on every page. Hover a control to see its name and value in the preset display.
 
 | Control | What it does |
 | --- | --- |
