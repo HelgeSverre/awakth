@@ -43,6 +43,8 @@ else()
     FetchContent_Declare(dpf
         GIT_REPOSITORY https://github.com/DISTRHO/DPF.git
         GIT_TAG 4238e1c7f0351bbe488d79f0899c540543ac7583
+        # Keep LF endings on Windows, so the patches below apply.
+        GIT_CONFIG core.autocrlf=false
     )
     FetchContent_MakeAvailable(dpf)
     function(apply_once directory patch)
