@@ -1,0 +1,682 @@
+#include "ComputerKeyboard.hpp"
+#include "Engine.hpp"
+#include "EnvelopeEdit.hpp"
+#include "Layout.hpp"
+#include "Programs.hpp"
+#include "Tail.hpp"
+#include <chrono>
+#include <complex>
+#include <cstdlib>
+#include <iostream>
+#include <set>
+
+using namespace awakth;
+#define CHECK(expr)                                                                                  \
+    do {                                                                                             \
+        if (!(expr)) {                                                                               \
+            std::cerr << __FILE__ << ":" << __LINE__ << " failed " << #expr << "\n";                 \
+            std::exit(1);                                                                            \
+        }                                                                                            \
+    } while (false)
+
+struct Energy {
+    double left = 0, right = 0, sum = 0, diff = 0, dc = 0;
+    float peak = 0;
+    int samples = 0;
+    void add(Stereo s) {
+        CHECK(std::isfinite(s.l) && std::isfinite(s.r));
+        peak = std::max({peak, std::abs(s.l), std::abs(s.r)});
+        CHECK(peak <= 1.00001f);
+        left += s.l * s.l;
+        right += s.r * s.r;
+        sum += (s.l + s.r) * (s.l + s.r);
+        diff += (s.l - s.r) * (s.l - s.r);
+        dc += s.l;
+        ++samples;
+    }
+    double rms() const { return std::sqrt((left + right) / (2 * samples)); }
+};
+Patch preset(const std::string &name) {
+    for (auto &prog : programs)
+        if (name == prog.name)
+            return prog.patch;
+    std::cerr << "Missing program " << name << "\n";
+    std::exit(1);
+}
+Patch initSaw() {
+    return preset("Init Saw");
+}
+Energy measure(Engine &e, int length) {
+    Energy s;
+    for (int i = 0; i < length; ++i)
+        s.add(e.sample());
+    return s;
+}
+void computerKeyboard() {
+    ComputerKeyboard keys;
+    Engine engine;
+    engine.prepare(48000);
+    engine.reset(initSaw());
+    int events = 0;
+    auto send = [&](int pitch, int velocity) {
+        ++events;
+        engine.midi(velocity ? 0x9e : 0x8e, pitch, velocity);
+    };
+    CHECK(keys.firstNote() == 48 && keys.label(60) == 'A' && keys.label(61) == 'W');
+    CHECK(!keys.handle('q', true, send));
+    for (char key : std::string_view("aADg"))
+        CHECK(keys.handle(key, true, send));
+    CHECK(events == 3);
+    CHECK(engine.keyboard() == ((1u << 12) | (1u << 16) | (1u << 19)));
+    CHECK(measure(engine, 2048).rms() > .01);
+    keys.handle('D', false, send);
+    CHECK(engine.keyboard() == ((1u << 12) | (1u << 19)));
+    keys.handle('x', true, send);
+    keys.handle('x', true, send);
+    CHECK(keys.firstNote() == 60 && keys.label(72) == 'A');
+    keys.handle('a', false, send);
+    CHECK(engine.keyboard(keys.firstNote()) == (1u << 7));
+    keys.releaseAll(send);
+    CHECK(events == 6 && engine.keyboard() == 0);
+
+    // K and a newly transposed A can share the same pitch.
+    keys.handle('k', true, send);
+    keys.handle('x', true, send);
+    keys.handle('a', true, send);
+    keys.handle('k', false, send);
+    CHECK(events == 7 && engine.keyboard(keys.firstNote()) == (1u << 12));
+    keys.releaseAll(send);
+    CHECK(events == 8 && engine.keyboard(keys.firstNote()) == 0);
+    for (char key : std::string_view("zx")) {
+        for (int n = 0; n < 12; ++n) {
+            keys.handle(key, true, send);
+            keys.handle(key, false, send);
+        }
+        CHECK(keys.firstNote() == (key == 'z' ? 12 : 84));
+        keys.handle(U'ø', true, send);
+        CHECK(engine.keyboard(keys.firstNote()) == (1u << 28));
+        keys.releaseAll(send);
+        CHECK(engine.keyboard(keys.firstNote()) == 0);
+    }
+}
+void envelopeEditing() {
+    const int attack = layer(0) + Attack;
+    CHECK(display(attack, timeFromMs(1.57f)) == "1.6 ms");
+    CHECK(envelopeDetail(attack, timeFromMs(1.57f)) == "1.57 ms");
+    CHECK(display(attack, timeFromMs(1.72f)) == "1.7 ms");
+    CHECK(display(attack, timeFromMs(2.46f)) == "2.5 ms");
+    CHECK(display(attack, timeFromMs(120)) == "120 ms");
+    CHECK(display(attack, timeFromMs(2500)) == "2.50 s");
+    CHECK(seconds(1 / EnvelopePlot::timeDrag) / seconds(0) < 1.06f);
+    CHECK(seconds(1 / EnvelopePlot::valueDrag) / seconds(0) < 1.03f);
+    CHECK(std::abs(seconds(nudgeTime(timeFromMs(10), -1)) - .0099f) < 1.e-7f);
+    CHECK(std::abs(seconds(nudgeTime(timeFromMs(1000), -1)) - .999f) < 1.e-6f);
+    CHECK(nudgeTime(0, -1) == 0 && nudgeTime(1, 1) == 1);
+    EnvelopeEdit edit;
+    edit.id = attack;
+    float input = 0;
+    for (auto text : {"", ".", "0", "0.99", "8192.01"}) {
+        edit.text = text;
+        CHECK(!edit.parse(input));
+    }
+    for (float ms : {1.f, 10.f, 1000.f, 8192.f}) {
+        edit.text = std::to_string(int(ms));
+        CHECK(edit.parse(input) && std::abs(seconds(input) * 1000 - ms) < .001f);
+    }
+    edit.id = layer(1) + FSustain;
+    edit.text = "0";
+    CHECK(edit.parse(input) && input == 0);
+    edit.text = "100";
+    CHECK(edit.parse(input) && input == 1);
+    // Hit areas must remain separate when a short envelope is flat at either limit.
+    for (int mask = 0; mask < 16; ++mask) {
+        const EnvelopePlot plot(0, 0, mask & 1, (mask >> 1) & 1, (mask >> 2) & 1, (mask >> 3) & 1);
+        float right = 0;
+        for (auto point : {plot.attack, plot.decay, plot.sustain, plot.release}) {
+            auto r = point.hit();
+            CHECK(r.x >= right && r.x + r.w <= EnvelopePlot::width);
+            CHECK(r.y >= 0 && r.y + r.h <= EnvelopePlot::height);
+            right = r.x + r.w;
+        }
+    }
+}
+void envelopeTiming() {
+    for (int sr : {44100, 48000, 96000, 192000, 384000}) {
+        for (int i : {layer(0) + Attack, layer(1) + FAttack}) {
+            for (float time : {0.f, .62f, 1.f}) {
+                Patch p = initial();
+                p[i] = p[i + 1] = time;
+                Envelope e;
+                e.configure(p, i, sr);
+                e.begin();
+                const double frames = double(sr) * seconds(time);
+                int attack = 0;
+                while (e.phase == Envelope::Rise && attack < frames + 2) {
+                    e.tick(.85f);
+                    ++attack;
+                }
+                CHECK(e.phase == Envelope::Fall && std::abs(attack - frames) <= 1);
+                for (int j = 0; j < 2 * frames && e.phase != Envelope::Hold; ++j)
+                    e.tick(.85f);
+                CHECK(e.phase == Envelope::Hold);
+                CHECK(e.tick(.4f) == .4f);
+
+                // Key-up partway through a rise must release from the current level.
+                e = {};
+                e.begin();
+                e.configure(p, i, sr);
+                for (int j = 0; j < frames / 2; ++j)
+                    e.tick(.85f);
+                const double atOff = e.value;
+                e.stop();
+                p[i + 3] = timeFromMs(100);
+                e.configure(p, i, sr);
+                CHECK(e.value == atOff && e.phase == Envelope::End);
+                for (int j = 0; j < sr / 20; ++j)
+                    e.tick(.85f);
+                CHECK(std::abs(e.value / atOff - std::exp(-4.0)) < 1.e-6);
+                for (int j = 0; j < sr / 10; ++j)
+                    e.tick(.85f);
+                CHECK(e.phase == Envelope::Silent && e.value == 0);
+            }
+        }
+    }
+    auto p = preset("First Light");
+    p[layer(0) + Release] = timeFromMs(120);
+    CHECK(preset("First Light Tight") == p);
+    p = preset("Afterimage");
+    p[layer(0) + Decay] = timeFromMs(160);
+    CHECK(preset("Afterimage Short") == p);
+    p = preset("Polar Drift");
+    p[layer(0) + Attack] = p[layer(1) + Attack] = timeFromMs(380);
+    CHECK(preset("Polar Drift Fast") == p);
+}
+void schema() {
+    std::set<std::string> names;
+    for (const auto &s : specs) {
+        CHECK(!s.symbol.empty() && names.insert(s.symbol).second);
+        CHECK(s.clamp(s.def) == s.def);
+        CHECK(s.clamp(NAN) == s.def);
+        CHECK(std::abs(s.value(s.norm(s.def)) - s.def) < .0001f);
+    }
+    std::set<std::string> titles;
+    int run = 0;
+    for (auto &prog : programs) {
+        CHECK(prog.name && prog.kind && titles.insert(prog.name).second);
+        // Each column of the program menu must fit the window.
+        run = prog.column ? 1 : run + 1;
+        CHECK(run <= menuRows);
+        for (int i = 0; i < Count; ++i) {
+            CHECK(specs[i].clamp(prog.patch[i]) == prog.patch[i]);
+            CHECK(!display(i, prog.patch[i]).empty());
+        }
+    }
+    int numBlack = 0;
+    for (int n = 0; n < 36; ++n) {
+        auto r = keyRect(n);
+        CHECK(r.x >= 0 && r.x + r.w <= W && r.y + r.h <= H);
+        CHECK(keyAt(r.cx(), r.y + r.h - 10) == n);
+        numBlack += black(n);
+    }
+    CHECK(numBlack == 15 && keyAt(0, 0) == -1);
+    std::cout << Count << " unique parameters and " << programs.size() << " presets\n";
+}
+void alias() {
+    // Coherent high saw test. Subtract all harmonics below Nyquist by projection.
+    constexpr int size = 4096, bin = 427;
+    constexpr int harmonics = (size / 2) / bin;
+    double power[2]{};
+    std::complex<double> bins[2][harmonics + 1]{};
+    for (int i = 0; i < size; ++i) {
+        float t = float((i * bin) % size) / size;
+        double signal[] = {2 * t - 1, saw(t, float(bin) / size)};
+        for (int j = 0; j < 2; ++j) {
+            power[j] += signal[j] * signal[j] / size;
+            for (int k = 0; k <= harmonics; ++k)
+                bins[j][k] += std::polar(1.0, 6.283185307179586 * k * t) * (signal[j] / size);
+        }
+    }
+    for (int j = 0; j < 2; ++j)
+        for (int k = 0; k <= harmonics; ++k)
+            power[j] -= std::norm(bins[j][k]) * (k ? 2 : 1);
+    CHECK(power[1] > 0 && power[1] < power[0] * .12);
+    std::cout << "High saw out-of-harmonic power reduction " << 10 * std::log10(power[0] / power[1])
+              << " dB\n";
+}
+void presets() {
+    Engine e;
+    for (int sr : {44100, 48000, 96000}) {
+        e.prepare(sr);
+        for (auto &prog : programs) {
+            e.reset(prog.patch);
+            CHECK(measure(e, 64).peak == 0);
+            for (int key : {50, 57, 66, 73})
+                e.midi(0x90, key, 105);
+            auto s = measure(e, sr / 2);
+            CHECK(s.rms() > .001);
+            if (sr == 48000)
+                std::cout << prog.name << "  peak " << s.peak << "  RMS " << s.rms() << "\n";
+            e.midi(0xb0, 123, 0);
+            CHECK(e.keyboard() == 0);
+        }
+    }
+}
+void modWheel() {
+    // Every factory patch gives the mod wheel an audible job. Renders are deterministic
+    // after reset, so any difference comes from the wheel.
+    Engine e;
+    e.prepare(48000);
+    for (auto &prog : programs) {
+        std::vector<Stereo> down;
+        double energy = 0, change = 0;
+        for (float wheel : {0.f, 1.f}) {
+            Patch p = prog.patch;
+            p[Wheel] = wheel;
+            e.reset(p);
+            for (int key : {45, 57, 64})
+                e.midi(0x90, key, 100);
+            for (int i = 0; i < 24000; ++i) {
+                Stereo s = e.sample();
+                if (wheel == 0) {
+                    down.push_back(s);
+                    energy += s.l * s.l + s.r * s.r;
+                } else {
+                    float l = s.l - down[i].l, r = s.r - down[i].r;
+                    change += l * l + r * r;
+                }
+            }
+        }
+        CHECK(change > .01 * energy);
+    }
+}
+void pitchAndWidth() {
+    Engine e;
+    e.prepare(48000);
+    auto p = initSaw();
+    p[Wave] = 0;
+    e.reset(p);
+    e.midi(0x90, 69, 127);
+    measure(e, 24000);
+    float old = 0;
+    int crossings = 0;
+    for (int n = 0; n < 48000; ++n) {
+        auto s = e.sample();
+        if (old <= 0 && s.l > 0)
+            ++crossings;
+        old = s.l;
+    }
+    CHECK(std::abs(crossings - 440) <= 1);
+    p[Wave] = 4;
+    double minimum = 1, maximum = 0;
+    for (int n = 1; n <= 9; ++n) {
+        p[Unison] = n;
+        e.reset(p);
+        e.midi(0x90, 69, 120);
+        auto s = measure(e, 48000);
+        CHECK(std::abs(s.dc / s.samples) < .002);
+        CHECK(s.sum > .58 * s.diff);
+        if (n == 1)
+            CHECK(s.diff == 0);
+        else
+            CHECK(s.diff > .02 * s.sum);
+        minimum = std::min(minimum, s.rms());
+        maximum = std::max(maximum, s.rms());
+    }
+    CHECK(maximum / minimum < 1.4);
+    std::cout << "A4 cycles " << crossings << ", unison level range "
+              << 20 * std::log10(maximum / minimum) << " dB\n";
+    p[Width] = 0;
+    e.reset(p);
+    e.midi(0x90, 60, 106);
+    CHECK(measure(e, 48000).diff == 0);
+}
+void lifecycle() {
+    Engine e;
+    e.prepare(48000);
+    auto p = initSaw();
+    e.reset(p);
+    e.midi(0x90, 60, 106);
+    e.midi(0xb0, 64, 127);
+    e.midi(0x80, 60, 0);
+    CHECK(measure(e, 48000).rms() > .04);
+    e.midi(0xb0, 64, 0);
+    measure(e, 48000);
+    CHECK(e.voiceCount() == 0);
+    CHECK(measure(e, 512).peak < .00001f);
+    e.midi(0x90, 60, 106);
+    e.midi(0x90, 60, 96);
+    e.midi(0x80, 60, 0);
+    CHECK(e.keyboard() != 0);
+    e.midi(0x90, 60, 0);
+    CHECK(e.keyboard() == 0);
+    p[Polyphony] = 3;
+    e.reset(p);
+    for (int i = 0; i < 100; ++i) {
+        e.midi(0x90, 48 + i % 31, 100);
+        measure(e, 33);
+        CHECK(e.voiceCount() <= 3);
+    }
+    e.midi(0xb0, 120, 0);
+    CHECK(e.voiceCount() == 0);
+    p[Mode] = 2;
+    e.reset(p);
+    e.midi(0x90, 60, 100);
+    measure(e, 1024);
+    e.midi(0x90, 64, 100);
+    e.midi(0x80, 64, 0);
+    CHECK(e.voiceCount() == 1 && e.keyboard() == (1u << 12));
+    e.midi(0x80, 60, 0);
+    measure(e, 48000);
+    CHECK(e.voiceCount() == 0);
+    p[Arp] = 1;
+    p[Mode] = 0;
+    p[Rate] = 2;
+    e.reset(p);
+    e.update(p, 120);
+    e.midi(0x90, 57, 110);
+    e.midi(0x90, 64, 110);
+    measure(e, 5999);
+    CHECK(e.currentStep() == 0);
+    measure(e, 3);
+    CHECK(e.currentStep() == 1);
+    e.midi(0xb0, 123, 0);
+    CHECK(e.currentStep() == -1);
+}
+void layerRelease() {
+    Engine e;
+    e.prepare(48000);
+    for (int n : {0, 1}) {
+        auto p = initSaw();
+        auto tail = [&] { return tailSeconds([&](int id) { return p[id]; }, 120); };
+        const int shortGroup = osc(2 * n + 1) + Enabled;
+        const int longGroup = osc(2 * (1 - n)) + Enabled;
+        p[osc(0) + Enabled] = 0;
+        p[shortGroup] = 1;
+        p[layer(n) + Release] = timeFromMs(15);
+        p[layer(1 - n) + Release] = timeFromMs(500);
+        CHECK(tail() < .06f);
+        e.reset(p);
+        e.midi(0x90, 60, 115);
+        CHECK(measure(e, 2400).rms() > .001);
+        e.midi(0x80, 60, 0);
+        measure(e, 960);
+        CHECK(e.voiceCount() == 0);
+
+        // A temporarily muted layer keeps its envelope position while the key is down.
+        p[shortGroup] = 0;
+        e.reset(p);
+        e.midi(0x90, 60, 115);
+        CHECK(measure(e, 4800).peak == 0 && e.voiceCount() == 1);
+        p[shortGroup] = 1;
+        e.update(p, 120);
+        CHECK(measure(e, 2400).rms() > .001);
+        e.midi(0x80, 60, 0);
+        measure(e, 96);
+        // Bring in the other layer before the short release has ended.
+        p[longGroup] = 1;
+        e.update(p, 120);
+        CHECK(tail() > .5f);
+        measure(e, 2400);
+        CHECK(e.voiceCount() == 1 && measure(e, 480).rms() > .001);
+        p[longGroup] = 0;
+        e.update(p, 120);
+        measure(e, int(48000 * tail()));
+        CHECK(e.voiceCount() == 0);
+    }
+    // An immediate release of the replacement voice must let the old note fade.
+    Voice v;
+    auto p = initSaw();
+    mod::Matrix matrix;
+    matrix.read(p);
+    v.start(p, 60, 0, 1, 1, false);
+    v.control(p, 48000, matrix, {});
+    for (int i = 0; i < 1200; ++i)
+        v.tick(p);
+    const float last = v.last.l;
+    CHECK(std::abs(last) > .001);
+    v.start(p, 65, 0, 1, 2, false);
+    v.stop();
+    CHECK(v.tick(p).l == last * .96f && v.note == 65);
+    for (int i = 0; i < 1024 && v.note >= 0; ++i)
+        v.tick(p);
+    CHECK(v.note < 0 && v.last.l == 0 && v.last.r == 0);
+}
+// Exercise the signal path, including the modulation sources that need MIDI,
+// an overlap, a release, a pulse oscillator or a running delay to be audible.
+void matrixAudio() {
+    static_assert(Master == 98 && Step == 129 && route(5) == 95 && route(6) == 145);
+    auto assign = [](Patch &p, int row, int src, int dst, float depth) {
+        const int i = route(row);
+        p[i] = float(src);
+        p[i + 1] = float(dst);
+        p[i + 2] = depth;
+    };
+    auto base = initial();
+    for (int n = 0; n < 4; ++n) {
+        int i = osc(n);
+        base[i + Enabled] = 1;
+        base[i + Wave] = 2;
+        base[i + Unison] = 3;
+        base[i + Gain] = .23f;
+        base[i + Width] = .5f;
+    }
+    for (int n = 0; n < 2; ++n) {
+        int i = layer(n);
+        base[i + Cutoff] = .5f;
+        base[i + Attack] = base[i + FAttack] = timeFromMs(15);
+        base[i + Decay] = base[i + FDecay] = timeFromMs(52);
+        base[i + Sustain] = base[i + FSustain] = .52f;
+        base[i + Release] = base[i + FRelease] = timeFromMs(110);
+        base[i + Env] = .25f;
+        base[Macro + 2 * n] = base[Macro + 2 * n + 1] = .65f;
+    }
+    base[Mode] = 2;
+    base[Glide] = .55f;
+    base[Gate] = .42f;
+    base[Rate] = base[Division] = 0;
+    base[Distortion] = base[Phaser] = base[Trance] = .3f;
+    assign(base, 0, mod::Lfo1, mod::Pan, .15f);
+    assign(base, 1, mod::Lfo2, mod::Level, .12f);
+    Engine engine;
+    engine.prepare(48000);
+    const int frames = 14000;
+    std::vector<Stereo> reference(frames);
+    auto render = [&](const Patch &p, bool record = false) {
+        engine.reset(p);
+        engine.update(p, 180);
+        engine.midi(0x91, 51, 80);
+        for (int cc : {1, 2, 4, 7, 10, 11, 64, 74})
+            engine.midi(0xb1, cc, 95);
+        engine.midi(0xa1, 51, 70);
+        engine.midi(0xd1, 92, 0);
+        engine.midi(0xe1, 0, 77);
+        double difference = 0;
+        for (int j = 0; j < frames; ++j) {
+            if (j == 4100)
+                engine.midi(0x91, 67, 85);
+            if (j == 7600)
+                engine.midi(0xb1, 64, 0);
+            if (j == 8000) {
+                engine.midi(0x81, 51, 81);
+                engine.midi(0x81, 67, 81);
+            }
+            auto s = engine.sample();
+            CHECK(std::isfinite(s.l) && std::isfinite(s.r) && std::abs(s.l) <= 1.001f &&
+                  std::abs(s.r) <= 1.001f);
+            if (record)
+                reference[j] = s;
+            difference += std::abs(reference[j].l - s.l) + std::abs(reference[j].r - s.r);
+        }
+        return difference;
+    };
+    render(base, true);
+    auto p = base;
+    assign(p, 15, mod::Off, mod::Pitch, .7f);
+    CHECK(render(p) == 0);
+    for (int src = 1; src < mod::SourceCount; ++src) {
+        assign(p, 15, src, mod::Pan, .34f);
+        auto delta = render(p);
+        if (delta < 1.e-5)
+            std::cerr << "Inactive source " << mod::sources[src] << "\n";
+        CHECK(delta > 1.e-5);
+    }
+    // A hardware macro and the corresponding host lane must reach the
+    // same matrix source. A different MIDI channel must leave this note alone.
+    for (int n = 0; n < 4; ++n) {
+        auto via = [&](float macro, int channel) {
+            auto patch = initial();
+            patch[Macro + n] = macro;
+            assign(patch, 15, mod::Macro1 + n, mod::Pitch, .25f);
+            engine.reset(patch);
+            engine.midi(0x90, 60, 105);
+            if (channel >= 0)
+                engine.midi(0xb0 + channel, 16 + n, 127);
+            return measure(engine, 2048).rms();
+        };
+        const double dry = via(0, -1), wet = via(1, -1);
+        CHECK(std::abs(wet - dry) > 1.e-6);
+        CHECK(via(0, 0) == wet);
+        CHECK(via(0, 1) == dry);
+    }
+    for (int dst = 0; dst < mod::RouteDepth; ++dst) {
+        assign(p, 15, mod::Constant, dst, .2f);
+        auto delta = render(p);
+        if (delta < 1.e-5)
+            std::cerr << "Inactive target " << mod::labels[dst] << "\n";
+        CHECK(delta > 1.e-5);
+    }
+    for (int n = 0; n < mod::routes; ++n) {
+        p = base;
+        int driver = n == 15 ? 14 : 15;
+        assign(p, n, mod::Constant, mod::Pan, 0);
+        render(p, true);
+        assign(p, driver, mod::Wheel, mod::RouteDepth + n, -.65f);
+        CHECK(render(p) > 1.e-5);
+    }
+    // Targeting B2 must not affect A or B1. Opposite amounts cancel before clipping.
+    p = initSaw();
+    render(p, true);
+    assign(p, 9, mod::Macro1, mod::oscBase(3) + mod::OscPitch, 1);
+    p[Macro] = 1;
+    CHECK(render(p) == 0);
+    assign(p, 9, mod::Macro1, mod::layerBase(0) + mod::Pitch, -1);
+    CHECK(render(p) > 1.e-5);
+    assign(p, 10, mod::Macro1, mod::Pitch, 1);
+    CHECK(render(p) == 0);
+    auto tail = [&] { return tailSeconds([&](int id) { return p[id]; }, 120); };
+    float dry = tail();
+    assign(p, 15, mod::Wheel, mod::layerBase(1) + mod::AmpRelease, 1);
+    CHECK(tail() == dry);
+    assign(p, 15, mod::Wheel, mod::layerBase(0) + mod::AmpRelease, 1);
+    CHECK(tail() > 9);
+    assign(p, 15, mod::Wheel, mod::Delay, 1);
+    CHECK(tail() > dry);
+    assign(p, 15, mod::Wheel, mod::Reverb, 1);
+    CHECK(tail() > dry);
+    std::cout << mod::SourceCount - 1 << " modulation sources and " << mod::TargetCount
+              << " targets rendered\n";
+}
+void stress() {
+    Engine e;
+    e.prepare(48000);
+    auto p = initial();
+    for (int i = 0; i < 4; ++i) {
+        p[osc(i) + Enabled] = 1;
+        p[osc(i) + Unison] = 9;
+    }
+    p[Phaser] = p[Chorus] = p[Reverb] = p[Feedback] = .9f;
+    e.reset(p);
+    for (int k = 0; k < 16; ++k)
+        e.midi(0x90, 48 + k, 125);
+    auto t = std::chrono::steady_clock::now();
+    auto s = measure(e, 48000);
+    CHECK(s.peak > .1f);
+    double ms =
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
+    std::cout << "16 notes x 36 lanes, ms per audio second " << ms << "\n";
+    uint32_t rng = 318817;
+    for (int i = 0; i < 200; ++i) {
+        for (int j = 0; j < Count; ++j)
+            p[j] = specs[j].value(.5f + .7f * randomBipolar(rng));
+        e.update(p, 40 + 340 * (i % 7) / 6.f);
+        e.midi(0x90, i % 128, 100);
+        measure(e, 256);
+        e.midi(0x80, i % 128, 0);
+    }
+    e.reset(initial());
+    CHECK(measure(e, 10000).peak == 0);
+}
+void effectsAndClock() {
+    Patch p = initSaw();
+    auto value = [&](int id) { return p[id]; };
+    float dry = tailSeconds(value, 120);
+    p[Echo] = .75f;
+    p[Division] = 5;
+    p[Feedback] = .5f;
+    float wet = tailSeconds(value, 120);
+    CHECK(wet > dry + 4 && tailSeconds(value, 60) > wet);
+    Rack rack;
+    rack.prepare(48000);
+    rack.reset();
+    rack.control(p);
+    rack.process({.2f, .2f}, p, 24000);
+    // At 120 BPM a dotted eighth is 18,000 samples. Repeats alternate sides.
+    for (int i = 1; i <= 36000; ++i) {
+        Stereo s = rack.process({}, p, 24000);
+        if (i < 18000)
+            CHECK(std::abs(s.l) < 1.e-6f && std::abs(s.r) < 1.e-6f);
+        if (i == 18000)
+            CHECK(s.l > .01f && s.l > std::abs(s.r));
+        if (i == 36000)
+            CHECK(s.r > .01f && s.r > std::abs(s.l));
+    }
+    p[Reverb] = .28f;
+    CHECK(tailSeconds(value, 120) > wet);
+    Engine e;
+    e.prepare(48000);
+    e.reset(p);
+    e.midi(0x90, 60, 110);
+    measure(e, 4096);
+    e.midi(0x80, 60, 0);
+    measure(e, 24000);
+    CHECK(measure(e, 8192).rms() > .0001);
+    measure(e, int(48000 * tailSeconds(value, 138)));
+    CHECK(measure(e, 2048).peak < .0001f);
+
+    // Changes in the host's block partition must not restart oscillators or clocks.
+    p = programs[5].patch;
+    Engine other;
+    other.prepare(48000);
+    other.reset(p);
+    e.reset(p);
+    for (int n = 0; n < 44100; ++n) {
+        if (n % 63 == 0)
+            e.update(p, 138);
+        if (n % 512 == 0)
+            other.update(p, 138);
+        if (n == 57 || n == 24130) {
+            auto msg = n == 57 ? 0x90 : 0x80;
+            e.midi(msg, 63, 90);
+            other.midi(msg, 63, 90);
+        }
+        auto a = e.sample(), b = other.sample();
+        CHECK(a.l == b.l && a.r == b.r);
+        if (n < 57)
+            CHECK(a.l == 0 && a.r == 0);
+    }
+}
+int main() {
+    schema();
+    envelopeEditing();
+    envelopeTiming();
+    computerKeyboard();
+    alias();
+    presets();
+    modWheel();
+    pitchAndWidth();
+    lifecycle();
+    layerRelease();
+    effectsAndClock();
+    matrixAudio();
+    stress();
+}

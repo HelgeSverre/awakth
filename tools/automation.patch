@@ -1,0 +1,228 @@
+--- a/distrho/src/DistrhoPluginVST3.cpp
++++ b/distrho/src/DistrhoPluginVST3.cpp
+@@ -55,6 +55,8 @@
+ #include "travesty/edit_controller.h"
+ #include "travesty/factory.h"
+ #include "travesty/host.h"
++#include "VstAutomation.hpp"
++#include "VstValues.hpp"
+ 
+ #include <map>
+ #include <string>
+@@ -476,8 +478,8 @@
+                 break;
+             case 129:
+                 eventStorage.type = CC_Pitchbend;
+-                eventStorage.midi[1] = std::max(0, std::min(16384, (int)(normalized * 16384))) & 0x7f;
+-                eventStorage.midi[2] = std::max(0, std::min(16384, (int)(normalized * 16384))) >> 7;
++                eventStorage.midi[1] = std::max(0, std::min(16383, d_roundToIntPositive(normalized * 16383))) & 0x7f;
++                eventStorage.midi[2] = std::max(0, std::min(16383, d_roundToIntPositive(normalized * 16383))) >> 7;
+                 break;
+             default:
+                 eventStorage.type = CC_Normal;
+@@ -1395,6 +1397,32 @@
+     {
+         DISTRHO_SAFE_ASSERT_RETURN(data->symbolic_sample_size == V3_SAMPLE_32, V3_INVALID_ARG);
+         // d_debug("process %i", data->symbolic_sample_size);
++
++        awakth::vst::Automation automation;
++        const auto apply = [this](int id, double value) {
++            _setNormalizedPluginParameterValue(id, value);
++        };
++
++        // Hosts can flush automation without providing audio buffers.
++        if (data->nframes == 0)
++        {
++            if (v3_param_changes** const changes = data->input_params)
++            {
++                for (int i = 0, n = v3_cpp_obj(changes)->get_param_count(changes); i < n; ++i)
++                {
++                    if (auto** q = v3_cpp_obj(changes)->get_param_data(changes, i))
++                    {
++                        const auto id = v3_cpp_obj(q)->get_param_id(q);
++                        if (id >= kVst3InternalParameterCount && id < fVst3ParameterCount)
++                            automation.add(q, id - kVst3InternalParameterCount, true);
++                    }
++                }
++                automation.apply(INT32_MAX, INT32_MAX, apply);
++            }
++            if (data->output_params != nullptr)
++                updateParametersFromProcessing(data->output_params, 0);
++            return V3_OK;
++        }
+ 
+         // activate plugin if not done yet
+         if (! fPlugin.isActive())
+@@ -1457,11 +1485,8 @@
+         }
+        #endif
+ 
+-        if (data->nframes <= 0)
+-        {
+-            updateParametersFromProcessing(data->output_params, 0);
+-            return V3_OK;
+-        }
++        if (data->nframes < 0)
++            return V3_INVALID_ARG;
+ 
+         const float* inputs[DISTRHO_PLUGIN_NUM_INPUTS != 0 ? DISTRHO_PLUGIN_NUM_INPUTS : 1];
+         /* */ float* outputs[DISTRHO_PLUGIN_NUM_OUTPUTS != 0 ? DISTRHO_PLUGIN_NUM_OUTPUTS : 1];
+@@ -1594,68 +1619,27 @@
+                 }
+                #endif
+ 
+-                if (v3_cpp_obj(queue)->get_point_count(queue) <= 0)
+-                    continue;
+-
+-                // if there are any parameter changes at frame 0, handle them here
+-                if (v3_cpp_obj(queue)->get_point(queue, 0, &offset, &normalized) != V3_OK)
+-                    break;
+-
+-                if (offset != 0)
+-                    continue;
+-
+-                const uint32_t index = rindex - kVst3InternalParameterCount;
+-                _setNormalizedPluginParameterValue(index, normalized);
++                automation.add(queue, rindex - kVst3InternalParameterCount);
+             }
+         }
+ 
+-       #if DISTRHO_PLUGIN_WANT_MIDI_INPUT
++        // Split only at supplied points. Keep MIDI sample offsets relative to
++        // the span passed to the stereo synth, including events on a boundary.
+         const uint32_t midiEventCount = inputEventList.convert(fMidiEvents);
+-        fPlugin.run(inputs, outputs, data->nframes, fMidiEvents, midiEventCount);
+-       #else
+-        fPlugin.run(inputs, outputs, data->nframes);
+-       #endif
+-
+-       #if DISTRHO_PLUGIN_WANT_MIDI_OUTPUT
+-        fHostEventOutputHandle = nullptr;
+-       #endif
+-
+-        // if there are any parameter changes after frame 0, set them here
+-        if (v3_param_changes** const inparamsptr = data->input_params)
+-        {
+-            int32_t offset;
+-            double normalized;
++        uint32_t event = 0;
++        for (int32_t frame = 0; frame < data->nframes;)
++        {
++            const int32_t end = automation.apply(frame, data->nframes, apply);
++            const uint32_t first = event;
++            while (event < midiEventCount && fMidiEvents[event].frame < static_cast<uint32_t>(end))
++                fMidiEvents[event++].frame -= frame;
+ 
+-            for (int32_t i = 0, count = v3_cpp_obj(inparamsptr)->get_param_count(inparamsptr); i < count; ++i)
+-            {
+-                v3_param_value_queue** const queue = v3_cpp_obj(inparamsptr)->get_param_data(inparamsptr, i);
+-                DISTRHO_SAFE_ASSERT_BREAK(queue != nullptr);
+-
+-                const v3_param_id rindex = v3_cpp_obj(queue)->get_param_id(queue);
+-                DISTRHO_SAFE_ASSERT_UINT_BREAK(rindex < fVst3ParameterCount, rindex);
+-
+-               #if DPF_VST3_HAS_INTERNAL_PARAMETERS
+-                if (rindex < kVst3InternalParameterCount)
+-                    continue;
+-               #endif
+-
+-                const int32_t pcount = v3_cpp_obj(queue)->get_point_count(queue);
+-
+-                if (pcount <= 0)
+-                    continue;
+-
+-                if (v3_cpp_obj(queue)->get_point(queue, pcount - 1, &offset, &normalized) != V3_OK)
+-                    break;
+-
+-                if (offset == 0)
+-                    continue;
+-
+-                const uint32_t index = rindex - kVst3InternalParameterCount;
+-                _setNormalizedPluginParameterValue(index, normalized);
+-            }
++            float* span[] = { outputs[0] + frame, outputs[1] + frame };
++            fPlugin.run(inputs, span, end - frame, fMidiEvents + first, event - first);
++            frame = end;
+         }
+-
+-        updateParametersFromProcessing(data->output_params, data->nframes - 1);
++        if (data->output_params != nullptr)
++            updateParametersFromProcessing(data->output_params, data->nframes - 1);
+         return V3_OK;
+     }
+ 
+@@ -1726,7 +1710,7 @@
+         {
+             const uint32_t index = static_cast<uint32_t>(rindex - kVst3InternalParameterMidiCC_start);
+             info->flags = V3_PARAM_CAN_AUTOMATE | V3_PARAM_IS_HIDDEN;
+-            info->step_count = 127;
++            info->step_count = index % 130 == 129 ? 16383 : 127;
+             char ccstr[24];
+             snprintf(ccstr, sizeof(ccstr), "MIDI Ch. %d CC %d", static_cast<uint8_t>(index / 130) + 1, index % 130);
+             strncpy_utf16(info->title, ccstr, 128);
+@@ -1786,7 +1770,7 @@
+         // int32_t unit_id;
+         strncpy_utf16(info->title,       fPlugin.getParameterName(index), 128);
+         strncpy_utf16(info->short_title, fPlugin.getParameterShortName(index), 128);
+-        strncpy_utf16(info->units,       fPlugin.getParameterUnit(index), 128);
++        strncpy_utf16(info->units,       awakth::vst::unit(index), 128);
+         return V3_OK;
+     }
+ 
+@@ -1857,7 +1841,7 @@
+         if (hints & kParameterIsInteger)
+             snprintf_i32_utf16(output, value, 128);
+         else
+-            snprintf_f32_utf16(output, value, 128);
++            strncpy_utf16(output, awakth::vst::format(index, value).c_str(), 128);
+ 
+         return V3_OK;
+     }
+@@ -1920,14 +1904,7 @@
+ 
+         const ScopedUTF8String input8(input);
+ 
+-        float value;
+-        if (fPlugin.getParameterHints(index) & kParameterIsInteger)
+-            value = std::atoi(input8);
+-        else
+-            value = std::atof(input8);
+-
+-        *output = ranges.getNormalizedValue(value);
+-        return V3_OK;
++        return awakth::vst::parse(index, input8.str, *output) ? V3_OK : V3_FALSE;
+     }
+ 
+     double normalizedParameterToPlain(const v3_param_id rindex, const double normalized)
+@@ -1976,7 +1953,7 @@
+             value = std::round(value);
+         }
+ 
+-        return value;
++        return awakth::vst::plain(index, value);
+     }
+ 
+     double plainParameterToNormalized(const v3_param_id rindex, const double plain)
+@@ -2009,7 +1986,7 @@
+         const uint32_t index = static_cast<uint32_t>(rindex - kVst3InternalParameterCount);
+         DISTRHO_SAFE_ASSERT_UINT2_RETURN(index < fParameterCount, index, fParameterCount, 0.0);
+ 
+-        return _getNormalizedParameterValue(index, plain);
++        return awakth::vst::normalized(index, plain);
+     }
+ 
+     double getParameterNormalized(const v3_param_id rindex)
+@@ -2120,6 +2097,13 @@
+         }
+ 
+         _setNormalizedPluginParameterValue(index, normalized);
++       #else
++        // The combined controller and processor share the parameter cache.
++        // While running, only apply the processor's timestamped queues.
++        if (rindex >= fVst3ParameterCount)
++            return V3_INVALID_ARG;
++        if (!fPlugin.isActive())
++            _setNormalizedPluginParameterValue(rindex - kVst3InternalParameterCount, normalized);
+        #endif
+ 
+         return V3_OK;

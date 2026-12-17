@@ -1,0 +1,24 @@
+diff --git a/distrho/src/jackbridge/rtaudio/RtAudio.cpp b/distrho/src/jackbridge/rtaudio/RtAudio.cpp
+index addfc0a6..791d10c6 100644
+--- a/distrho/src/jackbridge/rtaudio/RtAudio.cpp
++++ b/distrho/src/jackbridge/rtaudio/RtAudio.cpp
+@@ -1611,8 +1611,18 @@ void RtApiCore :: stopStream( void )
+   if ( stream_.mode == OUTPUT || stream_.mode == DUPLEX ) {
+ 
+     if ( handle->drainCounter == 0 ) {
++      // nineohnine-rtaudio-stop
+       handle->drainCounter = 2;
+-      pthread_cond_wait( &handle->condition, &stream_.mutex ); // block until signaled
++      struct timespec deadline;
++      clock_gettime( CLOCK_REALTIME, &deadline );
++      deadline.tv_nsec += 500000000L;
++      if ( deadline.tv_nsec >= 1000000000L ) {
++        deadline.tv_sec += 1;
++        deadline.tv_nsec -= 1000000000L;
++      }
++      pthread_mutex_lock( &stream_.mutex );
++      pthread_cond_timedwait( &handle->condition, &stream_.mutex, &deadline );
++      pthread_mutex_unlock( &stream_.mutex );
+     }
+ 
+ #if defined( MAC_OS_X_VERSION_10_5 ) && ( MAC_OS_X_VERSION_MIN_REQUIRED >= MAC_OS_X_VERSION_10_5 )

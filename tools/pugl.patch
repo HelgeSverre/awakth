@@ -1,0 +1,89 @@
+diff --git a/src/mac.m b/src/mac.m
+index 977cd7e..ca81a84 100644
+--- a/src/mac.m
++++ b/src/mac.m
+@@ -306,7 +306,8 @@ @implementation PuglWrapperView {
+ 
+ - (void)dispatchExpose:(NSRect)rect
+ {
+-  const double scaleFactor = [[NSScreen mainScreen] backingScaleFactor];
++  // nineohnine-mac-multidisplay
++  const double scaleFactor = [viewScreen(puglview) backingScaleFactor];
+ 
+   if (reshaped) {
+     if (puglview->impl->window) {
+@@ -357,6 +358,24 @@ - (BOOL)acceptsFirstResponder
+   return YES;
+ }
+ 
++- (BOOL)acceptsFirstMouse:(NSEvent*)event
++{
++  (void)event;
++  return YES;
++}
++
++- (void)viewDidChangeBackingProperties
++{
++  [super viewDidChangeBackingProperties];
++  reshaped = true;
++  if (puglview && puglview->impl && puglview->impl->window) {
++    [puglview->impl->window dispatchCurrentConfiguration];
++  } else if (puglview) {
++    dispatchCurrentChildViewConfiguration(puglview);
++  }
++  [self setNeedsDisplay:YES];
++}
++
+ - (void)setReshaped
+ {
+   reshaped = true;
+@@ -1309,8 +1328,8 @@ - (void)windowDidExitFullScreen:(NSNotification*)notification
+     [impl->window setFrame:winFrame display:NO];
+ 
+     // Resize views and move them to (0, 0)
+-    const NSRect sizePx = {{0, 0}, {framePx.size.width, framePx.size.height}};
+-    const NSRect sizePt = [impl->drawView convertRectFromBacking:sizePx];
++    // nineohnine-mac-realize-size
++    const NSRect sizePt = {{0, 0}, {framePt.size.width, framePt.size.height}};
+     [impl->wrapperView setFrame:sizePt];
+     [impl->drawView setFrame:sizePt];
+ 
+@@ -1765,9 +1784,8 @@ - (void)windowDidExitFullScreen:(NSNotification*)notification
+   [impl->wrapperView setFrameSize:frameSizePt];
+ 
+   // Set draw view size
+-  const NSRect drawPx = NSMakeRect(0, 0, width, height);
+-  const NSRect drawPt = [impl->drawView convertRectFromBacking:drawPx];
+-  [impl->drawView setFrameSize:drawPt.size];
++  // nineohnine-mac-resize-size
++  [impl->drawView setFrameSize:frameSizePt];
+ 
+   if (impl->window) {
+     const NSRect framePx =
+diff --git a/src/mac_gl.m b/src/mac_gl.m
+index 57dfc41..fb6a5f9 100644
+--- a/src/mac_gl.m
++++ b/src/mac_gl.m
+@@ -87,6 +87,22 @@ - (id)initWithFrame:(NSRect)frame
+   return self;
+ }
+ 
++- (BOOL)acceptsFirstMouse:(NSEvent*)event
++{
++  // nineohnine-mac-first-mouse
++  (void)event;
++  return YES;
++}
++
++- (void)viewDidChangeBackingProperties
++{
++  // nineohnine-mac-gl-backing
++  [super viewDidChangeBackingProperties];
++  [[self openGLContext] update];
++  [self reshape];
++  [self setNeedsDisplay:YES];
++}
++
+ - (void)reshape
+ {
+   PuglWrapperView* wrapper = (PuglWrapperView*)[self superview];

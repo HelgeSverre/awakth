@@ -1,0 +1,180 @@
+VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
+2081,A1 Power,a1_power,,1,Off,On,On
+2082,Waveform,waveform,,4,Sine,Saw,Saw
+2083,A1 Voices,a1_voices,,8,1,9,7
+2084,A1 Semitones,a1_semitones,,72,-36,36,0
+2085,A1 Fine,a1_fine,ct,0,-50,50,0
+2086,Detune,detune,ct,0,0,72,18.7272
+2087,Mix,mix,%,0,0,100,69
+2088,A1 Width,a1_width,%,0,0,100,89
+2089,A1 Pan,a1_pan,%,0,-100,100,0
+2090,A1 Level,a1_level,%,0,0,100,84
+2091,A1 Phase,a1_phase,,1,Drift,Reset,Drift
+2092,A2 Power,a2_power,,1,Off,On,Off
+2093,A2 Waveform,a2_waveform,,4,Sine,Saw,Saw
+2094,A2 Voices,a2_voices,,8,1,9,5
+2095,A2 Semitones,a2_semitones,,72,-36,36,12
+2096,A2 Fine,a2_fine,ct,0,-50,50,0
+2097,A2 Detune,a2_detune,ct,0,0,72,18.7272
+2098,A2 Blend,a2_blend,%,0,0,100,69
+2099,A2 Width,a2_width,%,0,0,100,89
+2100,A2 Pan,a2_pan,%,0,-100,100,0
+2101,A2 Level,a2_level,%,0,0,100,39
+2102,A2 Phase,a2_phase,,1,Drift,Reset,Drift
+2103,B1 Power,b1_power,,1,Off,On,Off
+2104,B1 Waveform,b1_waveform,,4,Sine,Saw,Saw
+2105,B1 Voices,b1_voices,,8,1,9,5
+2106,B1 Semitones,b1_semitones,,72,-36,36,-12
+2107,B1 Fine,b1_fine,ct,0,-50,50,0
+2108,B1 Detune,b1_detune,ct,0,0,72,18.7272
+2109,B1 Blend,b1_blend,%,0,0,100,69
+2110,B1 Width,b1_width,%,0,0,100,89
+2111,B1 Pan,b1_pan,%,0,-100,100,0
+2112,B1 Level,b1_level,%,0,0,100,39
+2113,B1 Phase,b1_phase,,1,Drift,Reset,Drift
+2114,B2 Power,b2_power,,1,Off,On,Off
+2115,B2 Waveform,b2_waveform,,4,Sine,Saw,Saw
+2116,B2 Voices,b2_voices,,8,1,9,5
+2117,B2 Semitones,b2_semitones,,72,-36,36,0
+2118,B2 Fine,b2_fine,ct,0,-50,50,0
+2119,B2 Detune,b2_detune,ct,0,0,72,18.7272
+2120,B2 Blend,b2_blend,%,0,0,100,69
+2121,B2 Width,b2_width,%,0,0,100,89
+2122,B2 Pan,b2_pan,%,0,-100,100,0
+2123,B2 Level,b2_level,%,0,0,100,39
+2124,B2 Phase,b2_phase,,1,Drift,Reset,Drift
+2125,Filter Type,filter_type,,5,LP 24,Bypass,LP 24
+2126,Cutoff,cutoff,Hz,0,20,20000,5023.772
+2127,Resonance,resonance,%,0,0,100,19
+2128,Drive,drive,%,0,0,100,14
+2129,Filter Env Amount,filter_env_amount,%,0,0,100,21
+2130,Key Track,key_track,%,0,0,100,28
+2131,Amp Attack,amp_attack,ms,0,1,8192,5.063
+2132,Amp Decay,amp_decay,ms,0,1,8192,266.8713
+2133,Amp Sustain,amp_sustain,%,0,0,100,85
+2134,Amp Release,amp_release,ms,0,1,8192,292.0354
+2135,Filter Attack,filter_attack,ms,0,1,8192,2.9485
+2136,Filter Decay,filter_decay,ms,0,1,8192,266.8713
+2137,Filter Sustain,filter_sustain,%,0,0,100,28
+2138,Filter Release,filter_release,ms,0,1,8192,266.8713
+2139,B Filter Type,b_filter_type,,5,LP 24,Bypass,LP 24
+2140,B Cutoff,b_cutoff,Hz,0,20,20000,1663.5273
+2141,B Resonance,b_resonance,%,0,0,100,19
+2142,B Drive,b_drive,%,0,0,100,14
+2143,B Filter Env Amount,b_filter_env_amount,%,0,0,100,21
+2144,B Key Track,b_key_track,%,0,0,100,28
+2145,B Amp Attack,b_amp_attack,ms,0,1,8192,5.063
+2146,B Amp Decay,b_amp_decay,ms,0,1,8192,266.8713
+2147,B Amp Sustain,b_amp_sustain,%,0,0,100,85
+2148,B Amp Release,b_amp_release,ms,0,1,8192,292.0354
+2149,B Filter Attack,b_filter_attack,ms,0,1,8192,2.9485
+2150,B Filter Decay,b_filter_decay,ms,0,1,8192,266.8713
+2151,B Filter Sustain,b_filter_sustain,%,0,0,100,28
+2152,B Filter Release,b_filter_release,ms,0,1,8192,266.8713
+2153,LFO 1 Shape,lfo_1_shape,,4,Sine,Random,Sine
+2154,LFO 1 Rate,lfo_1_rate,Hz,0,0.05,25.6,5.0563
+2155,LFO 1 Depth,lfo_1_depth,%,0,0,100,75
+2156,LFO 1 Sync,lfo_1_sync,,6,Free,2 bars,Free
+2157,LFO 2 Shape,lfo_2_shape,,4,Sine,Random,Sine
+2158,LFO 2 Rate,lfo_2_rate,Hz,0,0.05,25.6,0.5028
+2159,LFO 2 Depth,lfo_2_depth,%,0,0,100,75
+2160,LFO 2 Sync,lfo_2_sync,,6,Free,2 bars,Free
+2161,Mod 1 Source,mod_1_source,,39,Off,Volume CC7,Wheel
+2162,Mod 1 Target,mod_1_target,,138,Cutoff,Mod 16 Depth,Vibrato
+2163,Mod 1 Depth,mod_1_depth,%,0,-100,100,52
+2164,Mod 2 Source,mod_2_source,,39,Off,Volume CC7,Off
+2165,Mod 2 Target,mod_2_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2166,Mod 2 Depth,mod_2_depth,%,0,-100,100,0
+2167,Mod 3 Source,mod_3_source,,39,Off,Volume CC7,Off
+2168,Mod 3 Target,mod_3_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2169,Mod 3 Depth,mod_3_depth,%,0,-100,100,0
+2170,Mod 4 Source,mod_4_source,,39,Off,Volume CC7,Off
+2171,Mod 4 Target,mod_4_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2172,Mod 4 Depth,mod_4_depth,%,0,-100,100,0
+2173,Mod 5 Source,mod_5_source,,39,Off,Volume CC7,Off
+2174,Mod 5 Target,mod_5_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2175,Mod 5 Depth,mod_5_depth,%,0,-100,100,0
+2176,Mod 6 Source,mod_6_source,,39,Off,Volume CC7,Off
+2177,Mod 6 Target,mod_6_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2178,Mod 6 Depth,mod_6_depth,%,0,-100,100,0
+2179,Master,master,dB,0,-48,6,-5
+2180,Voice Mode,voice_mode,,2,Poly,Legato,Poly
+2181,Glide,glide,ms,0,1,8192,30.6965
+2182,Pitch Wheel,pitch_wheel,%,0,-100,100,0
+2183,Mod Wheel,mod_wheel,%,0,0,100,0
+2184,Pitch Bend Range,pitch_bend_range,,23,1,24,2
+2185,Velocity Sensitivity,velocity_sensitivity,%,0,0,100,55
+2186,Polyphony,polyphony,,15,1,16,16
+2187,Arpeggiator,arpeggiator,,5,Off,Chord,Off
+2188,Arp Rate,arp_rate,,7,1/32,1/2,1/16
+2189,Note Gate,note_gate,%,0,0,100,68
+2190,Octaves,octaves,,3,1,4,1
+2191,Pattern Length,pattern_length,,15,1,16,16
+2192,Trance Gate,trance_gate,%,0,0,100,0
+2193,Internal Tempo,internal_tempo,BPM,0,40,240,138
+2194,Saturation,saturation,%,0,0,100,0
+2195,Distortion Tone,distortion_tone,%,0,0,100,62
+2196,Phaser,phaser,%,0,0,100,0
+2197,Phaser Rate,phaser_rate,Hz,0,0.05,25.6,0.3918
+2198,Chorus,chorus,%,0,0,100,13
+2199,Chorus Rate,chorus_rate,Hz,0,0.05,25.6,0.3458
+2200,Bass,bass,dB,0,-12,12,0
+2201,Treble,treble,dB,0,-12,12,1
+2202,Delay,delay,%,0,0,100,19
+2203,Delay Time,delay_time,,7,1/32,1/2,1/8 D
+2204,Feedback,feedback,%,0,0,92,39
+2205,Delay Damping,delay_damping,%,0,0,100,33
+2206,Reverb,reverb,%,0,0,100,21
+2207,Reverb Decay,reverb_decay,%,0,0,100,62
+2208,Reverb Brightness,reverb_brightness,%,0,0,100,63
+2209,Compression,compression,%,0,0,100,12
+2210,Step 1,step_1,%,0,0,100,100
+2211,Step 2,step_2,%,0,0,100,55
+2212,Step 3,step_3,%,0,0,100,81
+2213,Step 4,step_4,%,0,0,100,55
+2214,Step 5,step_5,%,0,0,100,100
+2215,Step 6,step_6,%,0,0,100,55
+2216,Step 7,step_7,%,0,0,100,81
+2217,Step 8,step_8,%,0,0,100,55
+2218,Step 9,step_9,%,0,0,100,100
+2219,Step 10,step_10,%,0,0,100,55
+2220,Step 11,step_11,%,0,0,100,81
+2221,Step 12,step_12,%,0,0,100,55
+2222,Step 13,step_13,%,0,0,100,100
+2223,Step 14,step_14,%,0,0,100,55
+2224,Step 15,step_15,%,0,0,100,81
+2225,Step 16,step_16,%,0,0,100,55
+2226,Mod 7 Source,mod_7_source,,39,Off,Volume CC7,Off
+2227,Mod 7 Target,mod_7_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2228,Mod 7 Depth,mod_7_depth,%,0,-100,100,0
+2229,Mod 8 Source,mod_8_source,,39,Off,Volume CC7,Off
+2230,Mod 8 Target,mod_8_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2231,Mod 8 Depth,mod_8_depth,%,0,-100,100,0
+2232,Mod 9 Source,mod_9_source,,39,Off,Volume CC7,Off
+2233,Mod 9 Target,mod_9_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2234,Mod 9 Depth,mod_9_depth,%,0,-100,100,0
+2235,Mod 10 Source,mod_10_source,,39,Off,Volume CC7,Off
+2236,Mod 10 Target,mod_10_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2237,Mod 10 Depth,mod_10_depth,%,0,-100,100,0
+2238,Mod 11 Source,mod_11_source,,39,Off,Volume CC7,Off
+2239,Mod 11 Target,mod_11_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2240,Mod 11 Depth,mod_11_depth,%,0,-100,100,0
+2241,Mod 12 Source,mod_12_source,,39,Off,Volume CC7,Off
+2242,Mod 12 Target,mod_12_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2243,Mod 12 Depth,mod_12_depth,%,0,-100,100,0
+2244,Mod 13 Source,mod_13_source,,39,Off,Volume CC7,Off
+2245,Mod 13 Target,mod_13_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2246,Mod 13 Depth,mod_13_depth,%,0,-100,100,0
+2247,Mod 14 Source,mod_14_source,,39,Off,Volume CC7,Off
+2248,Mod 14 Target,mod_14_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2249,Mod 14 Depth,mod_14_depth,%,0,-100,100,0
+2250,Mod 15 Source,mod_15_source,,39,Off,Volume CC7,Off
+2251,Mod 15 Target,mod_15_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2252,Mod 15 Depth,mod_15_depth,%,0,-100,100,0
+2253,Mod 16 Source,mod_16_source,,39,Off,Volume CC7,Off
+2254,Mod 16 Target,mod_16_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2255,Mod 16 Depth,mod_16_depth,%,0,-100,100,0
+2256,Macro 1,macro_1,%,0,0,100,0
+2257,Macro 2,macro_2,%,0,0,100,0
+2258,Macro 3,macro_3,%,0,0,100,0
+2259,Macro 4,macro_4,%,0,0,100,0

@@ -1,0 +1,49 @@
+# Modulation
+
+Open **Modulation** to see all 16 routes. Each row connects one [source](screenshots/sources.png) to one [destination](screenshots/destinations.png). Drag the slider right to add modulation or left to subtract it. Drag the percentage for finer changes and hold Shift for still smaller movements. Selecting **Off** bypasses a row and keeps its destination and amount.
+
+![The modulation matrix and performance controls](screenshots/matrix.png)
+
+## Try it on First Light
+
+Start with the factory sound. These examples leave its first two wheel assignments intact. You can use them together.
+
+| Row | Source | Destination | Amount | What to listen for |
+| --- | --- | --- | ---: | --- |
+| 3 | LFO 2 | A1 Pan | 0% | Sets up a pan movement. Row 4 controls how much you hear. |
+| 4 | Macro 1 | Mod 3 Depth | +65% | Turn M1 to bring in the movement. Set LFO 2 to 1 bar for a slow sweep. |
+| 5 | Step Value | A Cutoff | −30% | Paint a pattern and hold a chord. Taller steps darken the sound. |
+| 6 | Velocity | A Amp Release | −20% | Play hard for tighter note endings. |
+| 7 | Macro 2 | Delay Mix | +35% | Turn M2 up to bring the repeats forward. |
+
+Each macro ranges from 0 to 1. Assign the same macro to several rows to move more than one control. For example, add **Macro 2 → Reverb Mix** at +20% and **Macro 2 → A Cutoff** at −10% to soften the dry lead while opening up the space behind it.
+
+## Picking a destination
+
+![The scope buttons in the destination menu](screenshots/destinations.png)
+
+Under **Voice**, click **All** for both layers or **A** or **B** for just one. Under **Oscillator**, click **A1**, **A2**, **B1** or **B2**. The scope button selects the target and closes the menu in one click. Other columns use the destination name directly.
+
+- **Voice** covers pitch, fine tuning, level, pan, unison, vibrato, pulse width, filter controls and both ADSRs. The envelope time controls keep their logarithmic scale. **Vibrato** varies the pitch using LFO 1.
+- **Oscillator** adjusts each generator independently. **Pulse Width** is audible on the pulse waveform. With no modulation the duty cycle is 50%. Detune, width and blend need more than one unison voice.
+- **LFO / Performance** includes free and synced LFO rates, LFO depths, glide, velocity sensitivity, gate duration and gate mix. Changes to synced rates multiply the speed of the selected division. Glide applies in Mono and Legato.
+- **Effects / Out** covers the effects rack and master level. Delay time varies continuously around the selected beat division and is limited to three seconds. Moving it while audio is in the delay also changes the pitch of the repeats.
+- **Route Depth** varies another row's amount. A zero base amount is useful when a macro or wheel should introduce an effect gradually. Depth assignments use their own base amounts. They do not recursively modulate other depth assignments.
+
+The 139 destinations count each scope separately. Waveform and filter type, oscillator power, voice counts and sequencer modes remain direct switches. Control positions show the saved patch values. Modulation leaves those values intact.
+
+## Choosing the source
+
+![Available modulation sources](screenshots/sources.png)
+
+- **Amp Env** and **Filter Env** follow the destination layer. Use an explicit **A** or **B** envelope for cross-layer modulation. For example, **Filter Env A → B1 Pitch** works even with Filter A bypassed.
+- **LFO 1** and **LFO 2** swing either side of zero. Their **+** variants move from zero up to the oscillator's depth. LFO rate and depth modulation takes effect on the following eight-sample control tick.
+- **Key** is centered on MIDI note 60. **Key 0-1** spans the whole keyboard. **Note Random** stays fixed per trigger, **Alternate** changes sign between triggers and **Note Age** rises for one second. **Note Gate** stays high until release. **Release Vel** needs note-off velocity from the controller or host.
+- **Step Value** reads the current sequencer bar. **Step Gate** reads that bar for the gate duration and then drops to zero. **Step Ramp** rises over each step. **Step Position** rises across the pattern. The step clock runs while you hold a note, so these sources work with the arp switched off.
+- **Pressure** follows the MIDI channel. **Poly Pressure** follows the individual key. The numbered MIDI choices use their displayed CC numbers. **Constant** supplies a fixed 1 for offsets.
+
+Voice destinations use each note's own expression and envelopes. Shared controls such as delay mix use the newest held voice, then the newest releasing voice when all keys are up. For these controls, the generic envelope sources use layer A if enabled and otherwise layer B. Use an explicit envelope source to choose the layer yourself.
+
+## Existing projects
+
+The original 145 parameter IDs, source and destination indices, amount ranges and factory assignments are preserved. The additional rows and macros are appended. VST3 patch state stores the selector values by parameter symbol. If your DAW saves automation as fractions of the selector range, check existing **Mod Source** and **Mod Target** automation lanes because those ranges have expanded. The amount lanes keep their previous scale.

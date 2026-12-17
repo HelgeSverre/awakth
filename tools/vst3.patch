@@ -1,0 +1,14 @@
+diff --git a/distrho/src/DistrhoPluginVST3.cpp b/distrho/src/DistrhoPluginVST3.cpp
+--- a/distrho/src/DistrhoPluginVST3.cpp
++++ b/distrho/src/DistrhoPluginVST3.cpp
+@@ -3424,6 +3424,10 @@
+     {
+         DISTRHO_SAFE_ASSERT_INT_RETURN(bus == 0, bus, V3_FALSE);
+         DISTRHO_SAFE_ASSERT_INT_RETURN(channel >= 0 && channel < 16, channel, V3_FALSE);
++        // Some hosts also query program change. It has no slot in the
++        // 130-entry per-channel MIDI mapping.
++        if (cc == 130)
++            return V3_FALSE;
+         DISTRHO_SAFE_ASSERT_INT_RETURN(cc >= 0 && cc < 130, cc, V3_FALSE);
+ 
+         *id = kVst3InternalParameterMidiCC_start + channel * 130 + cc;
