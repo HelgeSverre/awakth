@@ -125,11 +125,11 @@ void exerciseControls() {
         mouse.pos.setPos(found->box.cx() * getWidth() / W, found->box.cy() * getHeight() / H);
         require(onMouse(mouse), "mouse down");
         if (dx || dy) {
-            MotionEvent motion;
-            motion.pos.setPos((found->box.cx() + dx) * getWidth() / W,
-                              (found->box.cy() + dy) * getHeight() / H);
-            require(onMotion(motion), "mouse move");
-            mouse.pos = motion.pos;
+            MotionEvent move;
+            move.pos.setPos((found->box.cx() + dx) * getWidth() / W,
+                            (found->box.cy() + dy) * getHeight() / H);
+            require(onMotion(move), "mouse move");
+            mouse.pos = move.pos;
         }
         mouse.press = false;
         require(onMouse(mouse) && held < 0 && paired < 0, "mouse release");

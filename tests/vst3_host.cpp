@@ -123,7 +123,7 @@ void run(v3_component **component, const char *csv) {
         const int id = total++;
         const auto &s = specs[id];
         const auto pid = info.param_id;
-        check(pid == base + id && ascii(info.title) == s.name, s.name + " identity");
+        check(pid == v3_param_id(base + id) && ascii(info.title) == s.name, s.name + " identity");
         check((info.flags & V3_PARAM_CAN_AUTOMATE) && !(info.flags & V3_PARAM_READ_ONLY),
               s.name + " automation");
         check(info.step_count == (s.integer() ? int(s.hi - s.lo) : 0), s.name + " step count");
@@ -167,7 +167,7 @@ void run(v3_component **component, const char *csv) {
         for (int cc = 0; cc < 130; ++cc) {
             v3_param_id id{};
             check(v3_cpp_obj(midi)->get_midi_controller_assignment(midi, 0, ch, cc, &id) == V3_OK &&
-                      id == 1 + 130 * ch + cc,
+                      id == v3_param_id(1 + 130 * ch + cc),
                   "MIDI CC");
         }
     }

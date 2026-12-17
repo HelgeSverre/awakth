@@ -97,7 +97,8 @@ inline constexpr const char *divisions[] = {"1/32", "1/16 T", "1/16", "1/8 T",
 inline constexpr float beats[] = {.125f, 1.f / 6, .25f, 1.f / 3, .5f, .75f, 1, 2};
 inline constexpr const char *delayScales[] = {"1/8x", "1/4x", "1/2x", "1x", "2x", "4x", "8x"};
 inline float delayBeats(float division, float shift) {
-    return beats[int(division)] * delay::scales[3 + int(shift)];
+    return beats[std::clamp(int(std::round(division)), 0, 7)] *
+           delay::scales[std::clamp(3 + int(std::round(shift)), 0, 6)];
 }
 inline constexpr const char *switches[] = {"Off", "On"};
 inline constexpr const char *phases[] = {"Drift", "Reset"};

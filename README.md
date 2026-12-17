@@ -7,7 +7,7 @@
 
 **A polyphonic VST3 synthesizer for supersaw leads, plucks, pads and basses.**
 
-Awakth comes with 44 factory programs. It opens on **First Light**, a lead with seven saws in unison. The screenshot shows **Glass Shimmer** in Split mode, with pulse and sine through a low-pass filter and triangle and noise through a high-pass filter.
+Awakth comes with 47 factory programs. It opens on **First Light**, a lead with seven saws in unison. The screenshot shows **Glass Shimmer** in Split mode, with pulse and sine through a low-pass filter and triangle and noise through a high-pass filter.
 
 ![Awakth playing Glass Shimmer with all four oscillators and both filters active](docs/screenshots/awakth-glass-shimmer.png)
 
@@ -69,6 +69,9 @@ Try these starting points when exploring the bank.
 | Mid Layer | Layer it with a second instance playing Clean Sub. |
 | Climbing Arp | Hold a chord to hear it at the played pitch, then one and two octaves up. |
 | Noise Riser | Hold one note for a rise of about 6.96 seconds, four bars of 4/4 at 138 BPM. Its duration stays fixed when the tempo changes. |
+| Hyperion Uplifter | Hold one note for a four-bar serial-filter buildup with accelerating LFO flutter and Rush delay. Raise Macro 1 for a 16th-note stutter gate. |
+| Gravity Downlifter | Strike and hold for a post-drop pitch dive through parallel LP 24 and BP 12 filters with Crosswind delay. Raise Macro 1 to stretch feedback. |
+| Psychedelic Morph | Hold a note for a 12-step polymetric psy-trance FX texture morphing between parallel BP 12 and HP 24 filters with Scatter delay. |
 | Glide Square | Overlap notes in Legato mode for portamento. Channel pressure adds vibrato. |
 | Init Saw | One dry saw, to start a sound from scratch. |
 
@@ -157,7 +160,7 @@ Try **Afterimage** with **Gallop**, a dotted sixteenth (**1/16 D**) and **Swing*
 - **[Pattern](docs/screenshots/patterns.png)** selects Ping Pong or one of 12 stereo rhythms. Scroll over the selector to audition them. Ping Pong alternates left and right, applying Feedback on every echo. The other patterns use two to six taps across eight half-step positions. Feedback repeats the whole four-step phrase.
 - **Swing** delays the odd steps by up to half a step and keeps each pair the same length. Hover over Division to see when the first echo lands. In Ping Pong, the longer interval is capped at three seconds.
 
-The DAW's **Delay Time** lane keeps its original eight values. **Delay Scale** multiplies that time by 1/8 through 8. The editor sets both lanes as needed, so record both to automate the full grid. **Delay Pattern** and **Delay Swing** have their own lanes. Existing patches default to Ping Pong with 1× scale and zero swing.
+The DAW's **Delay Time** lane keeps its original eight values. **Delay Scale** multiplies that time by 1/8 through 8. The editor sets both lanes as needed, so record both to automate the full grid. **Delay Pattern** and **Delay Swing** have their own lanes. Default settings use Ping Pong with 1× scale and zero swing.
 
 ### DAW automation and MIDI
 

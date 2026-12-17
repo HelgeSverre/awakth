@@ -7,7 +7,7 @@ struct Program {
     Patch patch;
 };
 inline auto makePrograms() {
-    std::array<Program, 44> result{};
+    std::array<Program, 47> result{};
     int count = 0;
     Patch p = initial();
     auto add = [&](const char *name, const char *kind) { result[count++] = {name, kind, p}; };
@@ -63,7 +63,16 @@ inline auto makePrograms() {
     p[layer(0) + Resonance] = .48f;
     p[layer(0) + Env] = .46f;
     p[layer(0) + Cutoff] = .6f;
+    // Serial LP24 into resonant BP12 adds an aggressive formant scream while keeping low-mid punch.
+    p[FilterRouting] = 2;
+    p[FilterBalance] = -.35f;
+    p[layer(1) + Type] = 2;
+    p[layer(1) + Cutoff] = .64f;
+    p[layer(1) + Resonance] = .46f;
+    p[layer(1) + Drive] = .26f;
+    p[layer(1) + Env] = .35f;
     mod(1, FromWheel, ToCutoff, .12f);
+    mod(2, FromWheel, awakth::mod::FilterBalance, .45f);
     add("Overcurrent", "Hard lead");
     p = initial();
     p[osc(0) + Reset] = 1;
@@ -213,26 +222,30 @@ inline auto makePrograms() {
     p[Master] = -4;
     add("Glass Shimmer", "Pad");
 
-    // Resonant saws swept by a two-bar triangle and a slow phaser.
+    // Resonant saws swept in series through LP24 into HP12 in contrary motion, plus a slow phaser.
     p = initial();
     p[osc(0) + Detune] = .45f;
     p[osc(0) + Gain] = .7f;
     p[osc(2) + Enabled] = 1;
     p[osc(2) + Gain] = .3f;
-    p[layer(0) + Cutoff] = .5f;
+    p[FilterRouting] = 2;
+    p[layer(0) + Cutoff] = .52f;
     p[layer(0) + Resonance] = .55f;
     p[layer(0) + Env] = .25f;
     amp(0, .62f, .8f, 1, .86f);
     contour(0, .88f, .9f, .6f, .86f);
-    p[layer(1) + Cutoff] = .45f;
-    p[layer(1) + Resonance] = .2f;
+    p[layer(1) + Type] = 3;
+    p[layer(1) + Cutoff] = .30f;
+    p[layer(1) + Resonance] = .36f;
+    p[layer(1) + Drive] = .18f;
     p[layer(1) + Env] = 0;
     amp(1, .62f, .8f, 1, .86f);
     p[lfo(1)] = 1;
     p[lfo(1) + 3] = 6;
     mod(0, FromWheel, ToResonance, .22f);
-    mod(1, FromLfo2, ToCutoff, .32f);
-    mod(2, FromWheel, ToCutoff, .1f);
+    mod(1, FromLfo2, awakth::mod::layerBase(0) + awakth::mod::Cutoff, .34f);
+    mod(2, FromLfo2, awakth::mod::layerBase(1) + awakth::mod::Cutoff, -.18f);
+    mod(3, FromWheel, ToCutoff, .12f);
     p[Phaser] = .4f;
     p[PhaserRate] = .12f;
     p[Chorus] = .2f;
@@ -285,26 +298,32 @@ inline auto makePrograms() {
     p[Comp] = .15f;
     add("Dark Saws", "Pad");
 
-    // Two fixed band-pass formants near 800 Hz and 1.2 kHz, no key tracking.
+    // Parallel band-pass formants near 800 Hz and 1.25 kHz, no key tracking.
+    // LFO 2 gently morphs the filter balance between the two vowels.
     p = initial();
     p[osc(0) + Detune] = .3f;
-    p[osc(2) + Enabled] = 1;
-    p[osc(2) + Unison] = 7;
-    p[osc(2) + Tune] = 0;
-    p[osc(2) + Detune] = .3f;
-    p[osc(2) + Gain] = .84f;
+    p[osc(1) + Enabled] = 1;
+    p[osc(1) + Wave] = 4;
+    p[osc(1) + Unison] = 5;
+    p[osc(1) + Tune] = 0;
+    p[osc(1) + Fine] = 6;
+    p[osc(1) + Detune] = .34f;
+    p[osc(1) + Gain] = .48f;
+    p[FilterRouting] = 1;
     for (int n = 0; n < 2; ++n) {
         int i = layer(n);
         p[i + Type] = 2;
-        p[i + Cutoff] = n ? .593f : .534f;
-        p[i + Resonance] = .55f;
+        p[i + Cutoff] = n ? .598f : .534f;
+        p[i + Resonance] = .58f;
         p[i + Env] = p[i + Track] = 0;
         amp(n, .6f, .8f, 1, .8f);
     }
+    p[lfo(1) + 1] = .28f;
     // The wheel shifts both formants up for a brighter vowel and deepens the vibrato.
     mod(0, FromWheel, ToVibrato, .4f);
     mod(1, FromAmpEnv, ToVibrato, .2f);
-    mod(2, FromWheel, ToCutoff, .1f);
+    mod(2, FromWheel, ToCutoff, .12f);
+    mod(3, FromLfo2, awakth::mod::FilterBalance, .42f);
     p[Chorus] = .4f;
     p[Echo] = .1f;
     p[Reverb] = .55f;
@@ -579,8 +598,8 @@ inline auto makePrograms() {
     mod(2, FromWheel, ToResonance, .2f);
     add("Resonant Offbeat", "Bass");
 
-    // Driven saw and pulse stacks through a band-pass around 250-400 Hz, with the bass shelf
-    // at -12 dB: no sub of its own. Play the same notes on Clean Sub underneath.
+    // Driven saw and pulse stacks through serial HP24 (sub cut around 135 Hz) into a
+    // resonant LP24 pluck: no sub of its own. Play the same notes on Clean Sub underneath.
     p = initial();
     p[osc(0) + Unison] = 5;
     p[osc(0) + Tune] = -12;
@@ -595,26 +614,34 @@ inline auto makePrograms() {
     p[osc(1) + Detune] = .18f;
     p[osc(1) + Width] = .2f;
     p[osc(1) + Gain] = .45f;
-    p[layer(0) + Type] = 2;
-    p[layer(0) + Cutoff] = .42f;
-    p[layer(0) + Resonance] = .35f;
-    p[layer(0) + Drive] = .5f;
-    p[layer(0) + Env] = .3f;
-    p[layer(0) + Track] = .4f;
+    p[FilterRouting] = 2;
+    p[layer(0) + Type] = 4;
+    p[layer(0) + Cutoff] = .275f;
+    p[layer(0) + Resonance] = .18f;
+    p[layer(0) + Drive] = .35f;
+    p[layer(0) + Env] = 0;
+    p[layer(0) + Track] = .2f;
     amp(0, .08f, .7f, .85f, .4f);
     contour(0, 0, .62f, .35f, .5f);
+    p[layer(1) + Type] = 0;
+    p[layer(1) + Cutoff] = .44f;
+    p[layer(1) + Resonance] = .32f;
+    p[layer(1) + Drive] = .45f;
+    p[layer(1) + Env] = .38f;
+    p[layer(1) + Track] = .4f;
+    contour(1, 0, .60f, .25f, .48f);
     dry();
     p[Mode] = 1;
     p[Glide] = 0;
     p[Velocity] = .3f;
     p[Distortion] = .2f;
     p[Tone] = .45f;
-    p[Bass] = -12;
+    p[Bass] = -6;
     p[Treble] = 0;
     p[Comp] = .3f;
-    p[Master] = 6;
-    mod(0, FromWheel, ToCutoff, .2f);
-    mod(1, FromVelocity, ToCutoff, .05f);
+    p[Master] = 4;
+    mod(0, FromWheel, awakth::mod::layerBase(1) + awakth::mod::Cutoff, .24f);
+    mod(1, FromVelocity, awakth::mod::layerBase(1) + awakth::mod::Cutoff, .08f);
     add("Mid Layer", "Bass");
 
     // Full key tracking holds the resonant peak on the fourth harmonic of every note, so
@@ -768,9 +795,12 @@ inline auto makePrograms() {
     add("Clean Sub", "Bass");
 
     // At pitch, resonant and legato: overlapping notes slide, velocity accents open the filter.
+    // Serial LP24 into a resonant HP12 tightens the sub and adds acid squelch.
     p = initial();
     p[osc(0) + Unison] = 1;
     p[osc(0) + Gain] = .8f;
+    p[FilterRouting] = 2;
+    p[FilterBalance] = -.25f;
     p[layer(0) + Cutoff] = .38f;
     p[layer(0) + Resonance] = .78f;
     p[layer(0) + Drive] = .45f;
@@ -778,9 +808,16 @@ inline auto makePrograms() {
     p[layer(0) + Track] = .35f;
     amp(0, .05f, .62f, .7f, .35f);
     contour(0, 0, .56f, .05f, .4f);
+    p[layer(1) + Type] = 3;
+    p[layer(1) + Cutoff] = .22f;
+    p[layer(1) + Resonance] = .32f;
+    p[layer(1) + Drive] = .25f;
+    p[layer(1) + Env] = .1f;
+    p[layer(1) + Track] = .3f;
+    contour(1, 0, .52f, 0, .38f);
     mod(0, FromWheel, ToResonance, .2f);
-    mod(1, FromVelocity, ToCutoff, .2f);
-    mod(2, FromWheel, ToCutoff, .15f);
+    mod(1, FromVelocity, awakth::mod::layerBase(0) + awakth::mod::Cutoff, .2f);
+    mod(2, FromWheel, awakth::mod::layerBase(0) + awakth::mod::Cutoff, .18f);
     dry();
     p[Echo] = .14f;
     p[Feedback] = .3f;
@@ -1006,7 +1043,8 @@ inline auto makePrograms() {
     mod(1, FromVelocity, ToCutoff, .08f);
     add("Climbing Arp", "Arp");
 
-    // Syncopated sixteenth gate on bright supersaw chords. The echo fills the gaps.
+    // Syncopated sixteenth gate on bright supersaw chords. Parallel LP24 + HP12 filters
+    // shift balance with each step's accent while the echo fills the gaps.
     p = initial();
     p[osc(0) + Unison] = 9;
     p[osc(0) + Detune] = .55f;
@@ -1016,10 +1054,16 @@ inline auto makePrograms() {
     p[osc(1) + Unison] = 7;
     p[osc(1) + Detune] = .45f;
     p[osc(1) + Gain] = .3f;
-    p[layer(0) + Cutoff] = .78f;
-    p[layer(0) + Resonance] = .15f;
+    p[FilterRouting] = 1;
+    p[FilterBalance] = -.25f;
+    p[layer(0) + Cutoff] = .72f;
+    p[layer(0) + Resonance] = .22f;
     p[layer(0) + Env] = .1f;
     amp(0, .1f, .8f, 1, .5f);
+    p[layer(1) + Type] = 3;
+    p[layer(1) + Cutoff] = .48f;
+    p[layer(1) + Resonance] = .34f;
+    p[layer(1) + Env] = 0;
     p[Trance] = 1;
     p[Gate] = .6f;
     constexpr float gate[16] = {1, 0, .7f, 1, 0, .8f, 1, 0, 1, 0, .7f, 1, 0, .8f, .9f, .6f};
@@ -1031,6 +1075,7 @@ inline auto makePrograms() {
     p[Reverb] = .35f;
     p[Comp] = .2f;
     mod(0, FromWheel, ToCutoff, .15f);
+    mod(1, awakth::mod::StepValue, awakth::mod::FilterBalance, .5f);
     add("Gated Supersaw", "Gate");
 
     // Hold one note for a four-bar riser at 138 BPM. Noise opens through a resonant low-pass
@@ -1075,6 +1120,264 @@ inline auto makePrograms() {
     p[Comp] = .2f;
     p[Master] = 0;
     add("Noise Riser", "FX");
+
+    // Four-bar euphoric trance uplifter: stereo noise, supersaw and fifth pulse cascade
+    // through serial HP24 -> BP12 while the filter envelope accelerates LFO 1 flutter,
+    // deepens its route depth, shifts filter balance and sweeps pitch up an octave.
+    // Macro 1 brings in a 16th-note stutter gate.
+    p = initial();
+    p[osc(0) + Wave] = 3;
+    p[osc(0) + Unison] = 5;
+    p[osc(0) + Width] = 1;
+    p[osc(0) + Gain] = .42f;
+    p[osc(1) + Enabled] = 1;
+    p[osc(1) + Wave] = 4;
+    p[osc(1) + Unison] = 9;
+    p[osc(1) + Tune] = 0;
+    p[osc(1) + Detune] = .65f;
+    p[osc(1) + Blend] = .8f;
+    p[osc(1) + Width] = 1;
+    p[osc(1) + Gain] = .58f;
+    p[osc(2) + Enabled] = 1;
+    p[osc(2) + Wave] = 2;
+    p[osc(2) + Unison] = 5;
+    p[osc(2) + Tune] = 7;
+    p[osc(2) + Detune] = .48f;
+    p[osc(2) + Width] = .85f;
+    p[osc(2) + Gain] = .34f;
+    p[FilterRouting] = 2;
+    p[FilterBalance] = -.35f;
+    p[layer(0) + Type] = 4;
+    p[layer(0) + Cutoff] = .18f;
+    p[layer(0) + Resonance] = .48f;
+    p[layer(0) + Drive] = .28f;
+    p[layer(0) + Env] = .78f;
+    p[layer(0) + Track] = 0;
+    p[layer(1) + Type] = 2;
+    p[layer(1) + Cutoff] = .34f;
+    p[layer(1) + Resonance] = .58f;
+    p[layer(1) + Drive] = .22f;
+    p[layer(1) + Env] = .62f;
+    p[layer(1) + Track] = 0;
+    for (int n = 0; n < 2; ++n) {
+        amp(n, rise, 1, 1, .85f);
+        contour(n, rise, 1, 1, .85f);
+    }
+    p[lfo(0)] = 0;
+    p[lfo(0) + 1] = .38f;
+    p[lfo(0) + 2] = .85f;
+    p[lfo(0) + 3] = 0;
+    p[lfo(1)] = 2;
+    p[lfo(1) + 2] = .75f;
+    p[lfo(1) + 3] = 2;
+    p[Rate] = 2;
+    p[Gate] = .58f;
+    constexpr float rushGate[16] = {1, .4f, .85f, .5f, 1, .4f, .9f, .6f,
+                                    1, .6f, 1,    .7f, 1, .8f, 1,   1};
+    for (int n = 0; n < 16; ++n)
+        p[Step + n] = rushGate[n];
+    mod(0, FromWheel, ToCutoff, .25f);
+    mod(1, awakth::mod::FilterA, ToPitch, 1);
+    mod(2, awakth::mod::FilterA, awakth::mod::Rate1, .55f);
+    mod(3, awakth::mod::Lfo1, awakth::mod::layerBase(1) + awakth::mod::Cutoff, .22f);
+    mod(4, awakth::mod::FilterA, awakth::mod::RouteDepth + 3, .65f);
+    mod(5, awakth::mod::FilterA, awakth::mod::FilterBalance, .7f);
+    mod(6, awakth::mod::FilterA, ToDetune, .35f);
+    mod(7, FromLfo2, ToPan, .42f);
+    mod(8, awakth::mod::FilterA, awakth::mod::PhaserRate, .45f);
+    mod(9, FromWheel, ToResonance, .25f);
+    mod(10, awakth::mod::Macro1, awakth::mod::GateMix, .85f);
+    p[Velocity] = .2f;
+    p[Distortion] = .18f;
+    p[Tone] = .68f;
+    p[Phaser] = .42f;
+    p[PhaserRate] = .18f;
+    p[Chorus] = .28f;
+    p[Echo] = .36f;
+    p[Division] = 2;
+    p[DelayPattern] = 12;
+    p[Feedback] = .62f;
+    p[Damp] = .25f;
+    p[Reverb] = .56f;
+    p[Tail] = .9f;
+    p[Air] = .85f;
+    p[Comp] = .25f;
+    p[Master] = -2;
+    add("Hyperion Uplifter", "FX");
+
+    // Post-drop trance downlifter and impact sweep: sub-drop sine, noise wash and detuned
+    // saw/pulse dive through parallel LP24 and resonant BP12 filters while LFO 1 decelerates
+    // across the fall and wobbles the filter balance. Macro 1 stretches the delay feedback.
+    p = initial();
+    p[osc(0) + Wave] = 3;
+    p[osc(0) + Unison] = 7;
+    p[osc(0) + Width] = 1;
+    p[osc(0) + Gain] = .58f;
+    p[osc(1) + Enabled] = 1;
+    p[osc(1) + Wave] = 4;
+    p[osc(1) + Unison] = 7;
+    p[osc(1) + Tune] = -12;
+    p[osc(1) + Detune] = .55f;
+    p[osc(1) + Width] = .75f;
+    p[osc(1) + Gain] = .48f;
+    p[osc(2) + Enabled] = 1;
+    p[osc(2) + Wave] = 0;
+    p[osc(2) + Unison] = 1;
+    p[osc(2) + Tune] = -24;
+    p[osc(2) + Reset] = 1;
+    p[osc(2) + Gain] = .62f;
+    p[osc(3) + Enabled] = 1;
+    p[osc(3) + Wave] = 2;
+    p[osc(3) + Unison] = 5;
+    p[osc(3) + Tune] = 0;
+    p[osc(3) + Detune] = .45f;
+    p[osc(3) + Width] = .9f;
+    p[osc(3) + Gain] = .28f;
+    p[FilterRouting] = 1;
+    p[FilterBalance] = 0;
+    p[layer(0) + Type] = 0;
+    p[layer(0) + Cutoff] = .22f;
+    p[layer(0) + Resonance] = .52f;
+    p[layer(0) + Drive] = .36f;
+    p[layer(0) + Env] = .85f;
+    p[layer(0) + Track] = 0;
+    amp(0, .04f, .92f, .08f, .86f);
+    contour(0, 0, .9f, 0, .85f);
+    p[layer(1) + Type] = 2;
+    p[layer(1) + Cutoff] = .28f;
+    p[layer(1) + Resonance] = .68f;
+    p[layer(1) + Drive] = .25f;
+    p[layer(1) + Env] = .75f;
+    p[layer(1) + Track] = 0;
+    amp(1, .04f, .92f, .08f, .86f);
+    contour(1, .08f, .78f, .05f, .82f);
+    p[lfo(0)] = 0;
+    p[lfo(0) + 1] = .42f;
+    p[lfo(0) + 2] = .85f;
+    p[lfo(0) + 3] = 0;
+    p[lfo(1)] = 1;
+    p[lfo(1) + 2] = .8f;
+    p[lfo(1) + 3] = 4;
+    mod(0, FromWheel, ToCutoff, .3f);
+    mod(1, awakth::mod::FilterA, ToPitch, .95f);
+    mod(2, awakth::mod::FilterA, awakth::mod::Rate1, .48f);
+    mod(3, awakth::mod::Lfo1, awakth::mod::FilterBalance, .65f);
+    mod(4, awakth::mod::FilterB, awakth::mod::layerBase(1) + awakth::mod::Resonance, .25f);
+    mod(5, FromLfo2, ToPan, .55f);
+    mod(6, awakth::mod::FilterA, awakth::mod::Saturation, .45f);
+    mod(7, awakth::mod::Lfo1, awakth::mod::PulseWidth, .6f);
+    mod(8, FromWheel, awakth::mod::FilterBalance, .5f);
+    mod(9, awakth::mod::Macro1, awakth::mod::Feedback, .4f);
+    p[Velocity] = .25f;
+    p[Distortion] = .22f;
+    p[Tone] = .52f;
+    p[Phaser] = .48f;
+    p[PhaserRate] = .22f;
+    p[Chorus] = .3f;
+    p[Echo] = .38f;
+    p[Division] = 5;
+    p[DelayPattern] = 5;
+    p[Feedback] = .58f;
+    p[Damp] = .42f;
+    p[Reverb] = .62f;
+    p[Tail] = .92f;
+    p[Air] = .74f;
+    p[Comp] = .28f;
+    p[Master] = -2;
+    add("Gravity Downlifter", "FX");
+
+    // Psy-trance morphing FX and rhythmic laser texture: a 12-step polymetric loop and
+    // synced 1/16 S&H LFO snap between parallel resonant BP12 and HP24 filters, randomize
+    // LFO 1 pitch chirps, warp delay time and deepen the phaser over note age.
+    p = initial();
+    p[osc(0) + Wave] = 2;
+    p[osc(0) + Unison] = 5;
+    p[osc(0) + Tune] = 0;
+    p[osc(0) + Detune] = .38f;
+    p[osc(0) + Width] = .9f;
+    p[osc(0) + Gain] = .58f;
+    p[osc(1) + Enabled] = 1;
+    p[osc(1) + Wave] = 4;
+    p[osc(1) + Unison] = 5;
+    p[osc(1) + Tune] = 19;
+    p[osc(1) + Detune] = .52f;
+    p[osc(1) + Width] = 1;
+    p[osc(1) + Gain] = .32f;
+    p[osc(2) + Enabled] = 1;
+    p[osc(2) + Wave] = 1;
+    p[osc(2) + Unison] = 3;
+    p[osc(2) + Tune] = -12;
+    p[osc(2) + Detune] = .22f;
+    p[osc(2) + Width] = .45f;
+    p[osc(2) + Gain] = .42f;
+    p[osc(3) + Enabled] = 1;
+    p[osc(3) + Wave] = 3;
+    p[osc(3) + Unison] = 3;
+    p[osc(3) + Width] = 1;
+    p[osc(3) + Gain] = .14f;
+    p[FilterRouting] = 1;
+    p[FilterBalance] = 0;
+    p[layer(0) + Type] = 2;
+    p[layer(0) + Cutoff] = .42f;
+    p[layer(0) + Resonance] = .82f;
+    p[layer(0) + Drive] = .42f;
+    p[layer(0) + Env] = .35f;
+    p[layer(0) + Track] = .3f;
+    amp(0, .14f, .72f, .85f, .76f);
+    contour(0, .05f, .64f, .25f, .72f);
+    p[layer(1) + Type] = 4;
+    p[layer(1) + Cutoff] = .62f;
+    p[layer(1) + Resonance] = .78f;
+    p[layer(1) + Drive] = .38f;
+    p[layer(1) + Env] = .25f;
+    p[layer(1) + Track] = .2f;
+    amp(1, .14f, .72f, .85f, .76f);
+    contour(1, .08f, .58f, .3f, .72f);
+    p[lfo(0)] = 0;
+    p[lfo(0) + 1] = .78f;
+    p[lfo(0) + 2] = .85f;
+    p[lfo(0) + 3] = 0;
+    p[lfo(1)] = 4;
+    p[lfo(1) + 2] = .9f;
+    p[lfo(1) + 3] = 1;
+    p[Rate] = 2;
+    p[Length] = 12;
+    p[Gate] = .72f;
+    p[Trance] = .55f;
+    constexpr float psySteps[16] = {1,   .25f, .85f, 0,   .95f, .4f, 0,    .8f,
+                                    .3f, 1,    .55f, .2f, 1,    .4f, .75f, .5f};
+    for (int n = 0; n < 16; ++n)
+        p[Step + n] = psySteps[n];
+    mod(0, FromWheel, ToCutoff, .32f);
+    mod(1, FromLfo2, awakth::mod::layerBase(0) + awakth::mod::Cutoff, .38f);
+    mod(2, awakth::mod::StepRamp, awakth::mod::layerBase(1) + awakth::mod::Cutoff, -.34f);
+    mod(3, awakth::mod::Lfo1, awakth::mod::oscBase(0) + awakth::mod::OscPitch, .18f);
+    mod(4, FromLfo2, awakth::mod::Rate1, .42f);
+    mod(5, awakth::mod::StepValue, awakth::mod::FilterBalance, .85f);
+    mod(6, awakth::mod::Lfo1, awakth::mod::PulseWidth, .7f);
+    mod(7, FromLfo2, ToPan, .65f);
+    mod(8, FromWheel, awakth::mod::RouteDepth + 3, .6f);
+    mod(9, awakth::mod::NoteAge, awakth::mod::Phaser, .55f);
+    mod(10, awakth::mod::StepRamp, awakth::mod::DelayTime, .12f);
+    mod(11, awakth::mod::Macro1, awakth::mod::GateMix, .45f);
+    p[Velocity] = .3f;
+    p[Distortion] = .24f;
+    p[Tone] = .62f;
+    p[Phaser] = .35f;
+    p[PhaserRate] = .42f;
+    p[Chorus] = .25f;
+    p[Echo] = .42f;
+    p[Division] = 2;
+    p[DelayPattern] = 9;
+    p[DelaySwing] = .28f;
+    p[Feedback] = .62f;
+    p[Damp] = .28f;
+    p[Reverb] = .5f;
+    p[Tail] = .84f;
+    p[Air] = .82f;
+    p[Comp] = .22f;
+    p[Master] = -2;
+    add("Psychedelic Morph", "FX");
 
     return result;
 }

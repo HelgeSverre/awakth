@@ -66,8 +66,7 @@ class Editor final : public Surface {
     void uiIdle() override {
 #ifdef AWAKTH_CAPTURE
         captureIdle();
-        return;
-#endif
+#else
         if (!instrument)
             return;
         bool changed = updatePlots();
@@ -100,6 +99,7 @@ class Editor final : public Surface {
         }
         if (changed)
             repaint();
+#endif
     }
     void presetArrow(Rect r, Kind kind) {
         add(r, kind);

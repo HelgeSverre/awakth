@@ -194,9 +194,9 @@ void envelopeTiming() {
     CHECK(preset("Polar Drift Fast") == p);
 }
 void schema() {
-    std::set<std::string> names;
+    std::set<std::string> symbols;
     for (const auto &s : specs) {
-        CHECK(!s.symbol.empty() && names.insert(s.symbol).second);
+        CHECK(!s.symbol.empty() && symbols.insert(s.symbol).second);
         CHECK(s.clamp(s.def) == s.def);
         CHECK(s.clamp(NAN) == s.def);
         CHECK(std::abs(s.value(s.norm(s.def)) - s.def) < .0001f);
@@ -927,6 +927,62 @@ void effectsAndClock() {
             CHECK(a.l == 0 && a.r == 0);
     }
 }
+void edgeCases() {
+    // Unclamped fractional mode/arp/polyphony values must not retrigger held voices.
+    Engine e, ref;
+    e.prepare(48000);
+    ref.prepare(48000);
+    auto p = initSaw();
+    p[Mode] = 1;
+    e.reset(p);
+    ref.reset(p);
+    e.midi(0x90, 60, 110);
+    ref.midi(0x90, 60, 110);
+    measure(e, 1024);
+    measure(ref, 1024);
+    auto noisy = p;
+    noisy[Mode] = 1.001f;
+    noisy[Arp] = .001f;
+    noisy[Polyphony] = 15.999f;
+    e.update(noisy, 138);
+    ref.update(p, 138);
+    for (int i = 0; i < 512; ++i) {
+        auto a = e.sample(), b = ref.sample();
+        CHECK(a.l == b.l && a.r == b.r);
+    }
+
+    // MIDI real-time / system messages (e.g. clock 0xF8) must not clobber lastChannel.
+    p = initSaw();
+    p[route(15)] = mod::Wheel;
+    p[route(15) + 1] = mod::Master;
+    p[route(15) + 2] = 1;
+    e.reset(p);
+    e.midi(0xb0, 1, 127);
+    e.midi(0xf8, 0, 0);
+    e.midi(0x90, 60, 110);
+    const double withClock = measure(e, 2048).rms();
+    e.reset(p);
+    e.midi(0xb0, 1, 127);
+    e.midi(0x90, 60, 110);
+    CHECK(std::abs(withClock - measure(e, 2048).rms()) < 1.e-6);
+
+    // Random (S&H) LFO must be active immediately on its first cycle.
+    p = initSaw();
+    p[lfo(1)] = 4;
+    p[lfo(1) + 2] = 1;
+    p[lfo(1) + 3] = 6; // 2 bars
+    p[route(0)] = mod::Lfo2;
+    p[route(0) + 1] = mod::Pan;
+    p[route(0) + 2] = 1;
+    e.reset(p);
+    e.midi(0x90, 60, 110);
+    const auto sh = measure(e, 2048);
+    CHECK(sh.diff > .001 * sh.sum);
+
+    // delayBeats must clamp out-of-range inputs safely.
+    CHECK(delayBeats(-5, -9) == delayBeats(0, -3));
+    CHECK(delayBeats(99, 99) == delayBeats(7, 3));
+}
 int main() {
     schema();
     envelopeEditing();
@@ -943,6 +999,7 @@ int main() {
     filterRouting();
     delayPatterns();
     effectsAndClock();
+    edgeCases();
     matrixAudio();
     stress();
 }

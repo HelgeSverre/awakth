@@ -5,6 +5,10 @@ bool hasSource(int n) const {
 bool filterFed(int n) const {
     return hasSource(n) || (p[FilterRouting] && hasSource(1 - n));
 }
+bool filterActive(int n) const {
+    const float weight = 1 - std::max(0.f, n ? -p[FilterBalance] : p[FilterBalance]);
+    return filterFed(n) && weight > 0;
+}
 std::string balanceLabel() const {
     const float v = p[FilterBalance];
     const int percent = int(std::lround(std::abs(v) * 100));
@@ -113,7 +117,7 @@ void filterPanel(float x, int n) {
     if (!filterFed(n))
         label(x + 112, 86, "NO INPUT", 10.5f, f.sub, ALIGN_LEFT);
     select({x + 269, 74, 96, 24}, i + Type);
-    led(x + 385, 86, filterFed(n) && p[i + Type] != 5);
+    led(x + 385, 86, filterActive(n) && p[i + Type] != 5);
     filterResponse({x + 13, 108, 380, 105}, n);
     const int ids[] = {Cutoff, Resonance, Drive, Env, Track};
     const char *labs[] = {"CUTOFF", "RES", "DRIVE", "ENV", "TRACK"};
@@ -143,10 +147,7 @@ void routingDiagram(Routing mode) {
     const C neutral = f.sub;
     const char *input =
         hasSource(0) ? (hasSource(1) ? "A + B" : "A") : (hasSource(1) ? "B" : "EMPTY");
-    auto pathColor = [&](int n) {
-        const float weight = 1 - std::max(0.f, n ? -p[FilterBalance] : p[FilterBalance]);
-        return filterFed(n) && weight > 0 ? (n ? f.secondary : f.accent) : silver;
-    };
+    auto pathColor = [&](int n) { return filterActive(n) ? (n ? f.secondary : f.accent) : silver; };
     if (mode == Routing::Serial) {
         node(486, 219, 60, input, f.ink);
         node(570, 219, 54, "FLT A", pathColor(0));

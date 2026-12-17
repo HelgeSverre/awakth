@@ -44,14 +44,14 @@ class Engine {
         bool sustain = false;
         mod::Inputs cc{};
         std::array<float, 128> poly{};
-        void read(mod::Inputs &in, const Patch &p, int key) const {
-            in[mod::Wheel] = std::max(p[Wheel], cc[mod::Wheel]);
-            in[mod::Bend] = std::clamp(p[Bend] + cc[mod::Bend], -1.f, 1.f);
+        void read(mod::Inputs &in, const Patch &patch, int key) const {
+            in[mod::Wheel] = std::max(patch[Wheel], cc[mod::Wheel]);
+            in[mod::Bend] = std::clamp(patch[Bend] + cc[mod::Bend], -1.f, 1.f);
             in[mod::Pressure] = cc[mod::Pressure];
             // Like CC1, controller gestures can raise the programmed level
             // without overwriting the patch or the DAW automation lane.
             for (int n = 0; n < 4; ++n)
-                in[mod::Macro1 + n] = std::max(p[Macro + n], cc[mod::Macro1 + n]);
+                in[mod::Macro1 + n] = std::max(patch[Macro + n], cc[mod::Macro1 + n]);
             in[mod::PolyPressure] = key < 0 ? 0 : poly[key];
             for (int j = mod::Breath; j < mod::SourceCount; ++j)
                 in[j] = cc[j];
@@ -257,7 +257,7 @@ class Engine {
             channels[lead ? lead->channel : lastChannel].read(in, p, lead ? lead->note : -1);
             if (lead) {
                 lead->noteSources(in);
-                const int n = p[osc(0) + Enabled] || p[osc(1) + Enabled] ? 0 : 1;
+                const int n = p[osc(0) + Enabled] > .0001f || p[osc(1) + Enabled] > .0001f ? 0 : 1;
                 in[mod::Amp] = in[mod::AmpA + n];
                 in[mod::Filter] = in[mod::FilterA + n];
             }
@@ -286,6 +286,8 @@ class Engine {
         lfos[0] = {};
         lfos[1] = {};
         lfos[1].rng = 1789;
+        for (auto &l : lfos)
+            l.hold = randomBipolar(l.rng);
         rack.reset();
         held = counter = 0;
         step = -1;
@@ -301,13 +303,13 @@ class Engine {
         alternate = false;
     }
     void update(const Patch &patch, double bpm) {
-        bool restart =
-            p[Mode] != patch[Mode] || p[Arp] != patch[Arp] || p[Polyphony] != patch[Polyphony];
-        for (int i = 0; i < Count; ++i) {
+        for (int i = 0; i < Count; ++i)
             target[i] = specs[i].clamp(patch[i]);
+        const bool restart =
+            p[Mode] != target[Mode] || p[Arp] != target[Arp] || p[Polyphony] != target[Polyphony];
+        for (int i = 0; i < Count; ++i)
             if (specs[i].integer() && !(i < osc(4) && i % OscSize == Enabled))
                 p[i] = target[i];
-        }
         float tempo =
             std::isfinite(bpm) && bpm > 0 ? std::clamp(float(bpm), 40.f, 400.f) : target[Tempo];
         beat = sr * 60 / tempo;
@@ -315,7 +317,7 @@ class Engine {
             replay();
     }
     void midi(uint8_t status, uint8_t data, uint8_t value) {
-        if (data > 127 || value > 127)
+        if (status < 0x80 || status >= 0xf0 || data > 127 || value > 127)
             return;
         int channel = status & 15;
         Channel &ch = channels[channel];

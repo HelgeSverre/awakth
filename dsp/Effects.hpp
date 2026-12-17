@@ -120,6 +120,10 @@ class PatternEcho {
             classic += ((pattern == 0) - classic) * step;
             for (int i = 0; i < 8; ++i)
                 levels[i] += (target[i] - levels[i]) * step;
+            if (!remaining) {
+                classic = pattern == 0;
+                levels = target;
+            }
         }
         if (classic == 1) {
             // Keep recent dry audio available for the first phrase after a switch.
