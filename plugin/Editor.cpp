@@ -635,8 +635,10 @@ class Editor final : public Surface {
             const float left = r.x + column * l.column;
             float &y = top[l.column];
             if (l.program < 0) {
-                label(left + 16, y + 18, programGroups[l.group].heading, 12, f.sub, ALIGN_LEFT, true,
-                      .6f);
+                const Rect bar{left + 6, y + 6, column - 12, 20};
+                box(bar, fade(f.sub, .2f), 2);
+                label(left + 16, bar.cy(), programGroups[l.group].heading, 12, f.ink, ALIGN_LEFT,
+                      true, .6f);
                 y += menuHeading;
                 continue;
             }
