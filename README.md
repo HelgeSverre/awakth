@@ -1,85 +1,147 @@
 # Awakth
 
-A stereo VST3 synthesizer for trance leads, plucks and pads. The default **First Light** program starts with seven saws and a dotted-eighth echo.
+[![build](https://github.com/HelgeSverre/awakth/actions/workflows/build.yml/badge.svg)](https://github.com/HelgeSverre/awakth/actions/workflows/build.yml)
+![version 0.1.0](https://img.shields.io/badge/version-0.1.0-informational)
+![VST3](https://img.shields.io/badge/VST3-supported-success)
+![macOS | Linux | Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)
 
-![Awakth's main editor](docs/screenshots/synth.png)
+**A VST3 synthesizer for trance leads, plucks, pads and basses.**
+
+Four oscillators in two layers, each oscillator a stack of up to nine detuned voices. Two filters, four envelopes, two LFOs, an arpeggiator with a trance gate, a modulation matrix and an effects rack. 44 factory programs.
+
+![The Awakth editor](docs/screenshots/synth.png)
+
+## What it does
+
+- **Two layers.** A1 and A2 go through filter A, B1 and B2 through filter B. Each layer has an amp envelope and a filter envelope.
+- **Stacked oscillators.** Saw, pulse, triangle, sine or noise, with 1 to 9 voices, tuning, pan, detune, blend and stereo width.
+- **Filters.** LP 24, LP 12, BP 12, HP 12, HP 24 or bypass, with drive, envelope depth and key tracking. **Link** edits both filters at once.
+- **Arpeggiator and trance gate.** 16 steps with a velocity each. The gate applies the same steps to the volume.
+- **Modulation.** 16 bipolar routes, 39 sources, 139 destinations and four macros. See [docs/modulation.md](docs/modulation.md).
+- **Effects.** Saturation, phaser, chorus, two-band EQ, ping-pong delay, reverb and compressor, in that order.
+- **Voicing.** Poly with up to 16 notes, Mono or Legato, with glide in Mono and Legato.
+
+## Formats and systems
+
+| Format | Bundle |
+| --- | --- |
+| VST3 | `Awakth.vst3` |
+
+CI builds and tests the plugin on macOS (one binary for Apple silicon and Intel), Linux and Windows on every push. It has been played in hosts on Apple silicon only.
+
+## Install
+
+Every CI run keeps an archive for each system on its page under [Actions](https://github.com/HelgeSverre/awakth/actions/workflows/build.yml). A tag `vX.Y.Z` also publishes them as a [release](https://github.com/HelgeSverre/awakth/releases). Copy `Awakth.vst3` to the VST3 folder:
+
+| System | Folder |
+| --- | --- |
+| macOS | `~/Library/Audio/Plug-Ins/VST3` |
+| Linux | `~/.vst3` |
+| Windows | `%LOCALAPPDATA%\Programs\Common\VST3` |
+
+The macOS bundle is ad-hoc signed and not notarized. If a host refuses to load a downloaded copy, run `xattr -dr com.apple.quarantine Awakth.vst3`.
 
 ## Play it
 
-Run `just ui` and play with the computer keyboard while the standalone window has focus. Hold **A D G** together for a C major chord. The piano lights up as you play.
+`just ui` opens the standalone. While its window has focus, the computer keyboard plays notes. Hold A, D and G for a C major chord.
 
 | Keys | Action |
 | --- | --- |
-| A S D F G H J K L ; | White keys from C4 to E5. Ø also plays the last note on a Norwegian keyboard. |
+| A S D F G H J K L ; | White keys from C4 to E5. Ø also plays E5 on a Norwegian keyboard. |
 | W E T Y U O P | Black keys from C♯4 to D♯5 |
-| Z / X | Shift down or up one octave. Held notes keep their original pitch until released. |
+| Z / X | One octave down or up. Held notes keep their pitch until released. |
 | Esc | Release the computer keys and close the open menu |
 
-Switching windows releases the computer keys. The VST3 leaves typing shortcuts to the DAW. Both versions accept MIDI and let you click or drag across the on-screen keyboard.
+Switching windows releases the computer keys. In the VST3 the keyboard stays with the DAW; play it with MIDI or by clicking the on-screen keys.
 
-Click the program name for the 44 factory patches. The first column holds leads, plucks, pads and keys. The second holds playable basses. The third holds arpeggiated and gated basses followed by three shorter variations. The fourth holds **Glide Square**, a portamento lead with aftertouch vibrato, **Chord Stab**, **Climbing Arp**, which climbs three octaves from a held chord, **Gated Supersaw** and **Noise Riser**. Hold one note on Noise Riser for a four-bar rise at 138 BPM.
+### Programs
 
-Try **Afterimage** for a short pluck, **Northern Line** for layered octaves, **Overcurrent** for a gliding lead and **Night Ferry** for a rhythmic gate. The pads range from **Polar Drift** and **Breakdown Supersaw** to **Vowel Choir** and **Sidechain Pump**, which pumps on quarter notes.
+Click the program name to open the menu. It groups the programs under Leads, Plucks, Keys / Stabs, Pads, Arps / Gates, Basses, Arp / Gate Basses and Utility / FX. The arrows step through the programs in bank order, and `*` marks an edited program. The host saves the edited sound with its session; there is no user preset library.
 
-The trance basses are named for the line they suit. **Rolling 16ths**, **Resonant 16ths** and **Pitch Drop Pluck** suit rolling lines. **Offbeat 8ths** and **Resonant Offbeat** suit offbeat eighths. **Mid Layer** has no sub of its own, so play it over **Clean Sub**. **Resonant Mid** keeps its resonant peak on the same harmonic across the keyboard. **Supersaw Bass** and **Detuned Reese** suit sustained notes. **Acid Slide** slides between overlapping notes.
+Some programs need a particular way of playing:
 
-Hold a note on **Arp Roller**, **Octave Roller**, **Triplet Roller** or **Arp Offbeat** and the arpeggiator plays the line, leaving the downbeat free for the kick. Hold a chord on **Acid Sequence** for an accented acid line. **Gated Reese** chops a held note in sixteenths and **Pumping Supersaw** ducks it on every beat, both through the trance gate. Every bass except the two acid patches sounds an octave below the played key.
+| Program | How to play it |
+| --- | --- |
+| Arp Roller, Octave Roller, Triplet Roller, Arp Offbeat | Hold one note. The arpeggiator plays the line and skips the downbeat for the kick. |
+| Acid Sequence | Hold a chord for an accented acid line. |
+| Acid Slide | Overlap notes to slide between them. |
+| Gated Reese, Pumping Supersaw | Hold a note. The trance gate chops it in sixteenths or ducks it on every beat. |
+| Night Ferry | Hold a chord. The gate pulses it without restarting the envelopes. |
+| Mid Layer | It has no sub. Play it over Clean Sub. |
+| Climbing Arp | Hold a chord. The arpeggiator climbs three octaves. |
+| Noise Riser | Hold one note for a four-bar rise at 138 BPM. |
+| Glide Square | A mono lead with portamento. Aftertouch adds vibrato. |
+| Init Saw | One dry saw, to start a sound from scratch. |
 
-**Init Saw** isolates one dry saw. The arrows step through patches and an asterisk marks a change. The host saves the edited sound in its session. There is no separate user patch librarian.
+The bass programs play an octave below the key, except Acid Slide and Acid Sequence. First Light Tight, Afterimage Short and Polar Drift Fast are shorter versions of their originals; [docs/research/adsr.md](docs/research/adsr.md) has the envelope measurements.
 
-For faster phrases, try **First Light Tight** with a 120 ms release, **Afterimage Short** with a 160 ms decay and **Polar Drift Fast** with a 380 ms attack on both layers. [Compare them with the originals](output/ADSR.html) or read the [envelope measurements](docs/research/adsr.md).
+The mod wheel does something in every program: vibrato on leads, keys and the choir, filter on plucks, pads and basses, detune on the stacks and the reese, resonance on the sweep and acid programs.
 
-### Shape the stack
+### Controls
 
-Click **A1**, **A2**, **B1** or **B2** to turn that oscillator on or off. Each row has its own waveform buttons, voice count, tuning, pan and four knobs. **Drift** varies the starting phases. Click it to switch to **Reset** for repeatable attacks.
+| Control | What it does |
+| --- | --- |
+| **A1, A2, B1, B2** | Turn the oscillator on or off. |
+| **Detune, Blend, Width** | The offset of the outer pair in cents, the level of the outer voices against the center, and the stereo spread of the pairs. With an even voice count, the innermost pair is the center. |
+| **Drift / Reset** | Drift gives each note random start phases. Reset starts every note at the same phases, for repeatable attacks. |
+| **Filter A / B** | Select the filter to edit. **Env** is the envelope depth, **Track** the key tracking. |
+| [**Link**](docs/screenshots/linked.png) | Knob moves apply to both filters and keep the offset between them until one reaches its limit. A filter type applies to both. Link belongs to the open editor; automation, program recall and the envelopes stay separate. |
+| **Envelopes** | Drag attack, decay and release sideways and sustain up or down. Time is logarithmic. The drawing uses straight lines; the sound uses exponential decay and release. |
+| **LFO 1, LFO 2** | A waveform and a rate, free in Hz or a tempo division. Route them on the [Modulation](docs/screenshots/matrix.png) page. Wheel vibrato runs through LFO 1. |
 
-**Detune** sets the outer pair’s offset in cents. **Blend** balances the outer voices against the center. **Width** pans the pairs across the stereo field. With even voice counts the innermost pair forms the center.
+| Action | Result |
+| --- | --- |
+| Drag a knob or value up or right | Increases it. Hold Shift for fine steps. |
+| Scroll, or the arrow keys | Change the control under the pointer, or the one you clicked last. |
+| Double-click a knob or envelope handle | Resets it. |
+| [Double-click an envelope value](docs/screenshots/entry.png) | Type a time in ms (1–8192) or a sustain in % (0–100). A point or a comma works as the decimal separator. Enter applies, Esc cancels. |
 
-- **Filter A** processes A1 and A2. **Filter B** processes B1 and B2. Switch filters using A and B in the filter panel. **Env** sets the filter envelope depth and **Track** sets key tracking.
-- [**Link**](docs/screenshots/linked.png) moves both filters from their current settings. Dragging a knob preserves the difference in control positions until a parameter reaches its limit. Selecting a filter type applies it to both. The header shows both values as you edit. Link is local to the open editor. Host automation, preset recall and the four envelopes stay independent.
-- **Envelopes** show the four stages as straight lines. Drag attack, decay and release horizontally and sustain vertically. Drag the values below for finer edits. Time is logarithmic, with a minimum gap between handles. The synth uses exponential decay and release even though the diagram uses straight lines.
-- **LFO 1** and **LFO 2** sit below the filter. Pick a waveform and use Free for a rate in Hz or select a tempo division. The Rate knob adjusts the active setting. Assign destinations in [Modulation](docs/screenshots/matrix.png).
+### Sequencer
 
-Drag knobs and values up or right to increase them. Hold Shift for finer movement, scroll to adjust or use the arrow keys on the last selected control. Double-click a knob or an envelope handle to reset it.
+The step row stays above the keyboard on every page.
 
-**[Double-click an envelope value](docs/screenshots/entry.png)** to type an exact time in milliseconds (1–8192) or a sustain percentage (0–100). Either a point or a comma works as the decimal separator. Enter applies the value. Esc or clicking away cancels it. While typing, you can release notes already playing on the computer keyboard. Hover or drag for a more precise readout in the header.
+| Control | What it does |
+| --- | --- |
+| **Off, Up, Down, Up + Down, Rand, Chord** | The arpeggiator mode. Off stops the arpeggiator, sets Gate Mix to zero and keeps the steps. |
+| **Step bars** | The velocity of each of the 16 steps. An empty bar skips a note. |
+| **Step numbers** | Click to set the last step of the loop. |
+| **Gate Time** | How much of each step sounds. |
+| **Gate Mix** | How much the step pattern shapes the volume. With the arpeggiator off, it gates held notes. |
+| **BPM** | The tempo when the host sends none. With a host tempo the field shows **Host BPM**. |
 
-### Sequence a pattern
+The clock starts with the first held note. It follows the host tempo but not the host's playhead position.
 
-The sequencer stays above the keyboard on every page. Hold a chord and click **Up**, **Down**, **Up + Down**, **Rand** or **Chord**. Paint the 16 bars to set step velocities. An empty bar skips a note. Click a step number to set the last step in the loop.
+### Effects
 
-**Gate Time** sets the sounding fraction of each step. **Gate Mix** applies the same pattern to volume. Click **Off** to stop both the arp and the gate while retaining the step pattern. Raise Gate Mix with the arp off to pulse a held chord without restarting the envelopes. Try **Night Ferry** to hear this.
-
-The clock starts with the first held note and follows host tempo when available. **Host BPM** shows the incoming tempo. The editable **BPM** field controls the internal clock when the host provides no tempo. The clock does not chase a DAW playhead.
-
-### Motion and space
-
-- [Modulation](docs/modulation.md) has 16 bipolar routes, 39 sources, 139 destinations and four performance macros. Choose one layer or oscillator directly in the [destination menu](docs/screenshots/destinations.png). Every factory patch gives the mod wheel a job. It adds vibrato on the leads, keys and choir, opens the filter on plucks, pads and basses, and widens the detune on stacks and the reese. On the sweep and acid patches it raises resonance. Wheel vibrato runs through LFO 1. The generic envelope sources follow their respective layers. Select an A or B envelope to control the other layer. Glide applies in Mono and Legato.
-- [Effects](docs/screenshots/fx.png) runs saturation, phaser, chorus, two-band EQ, stereo ping-pong delay, reverb and compression in that order. For a dry patch set the amounts to zero and both EQ gains to 0 dB. The last stage rounds off output peaks.
+The [Effects](docs/screenshots/fx.png) page runs saturation, phaser, chorus, two-band EQ, ping-pong delay, reverb and compressor in that order. For a dry program, set the amounts to zero and both EQ gains to 0 dB. The output stage rounds off peaks.
 
 ## Build
 
-The project uses C++17, CMake 3.20 or newer, Ninja, Git, just, uv and the native OpenGL build of [DPF](https://github.com/DISTRHO/DPF/tree/4238e1c7f0351bbe488d79f0899c540543ac7583). The first plugin build downloads DPF and its submodule. The build uses uv to run DPF's font embedding utility. The standalone and capture targets also need an audio backend. The tested platform is Apple Silicon macOS.
+You need CMake 3.20 or later, Ninja, a C++17 compiler, Python 3, Git and [`just`](https://github.com/casey/just). The first configure downloads a pinned revision of [DPF](https://github.com/DISTRHO/DPF/tree/4238e1c7f0351bbe488d79f0899c540543ac7583) and applies the patches in `tools/`. The standalone needs an audio backend.
 
-| Command | Result |
+On Windows the recipes run in PowerShell and build with MinGW-w64 (`gcc`, `g++` and `ninja` on the `PATH`, for example from MSYS2), because DPF does not build with Visual Studio. On Linux the editor needs `libx11-dev libxext-dev libxrandr-dev libxcursor-dev libgl1-mesa-dev libdbus-1-dev` on Debian and Ubuntu.
+
+| Command | Purpose |
 | --- | --- |
-| `just build` | Builds the locally signed macOS bundle at `output/Awakth.vst3` |
-| `just ui` | Starts the instrument from `build/bin/Awakth` |
-| `just install` | Copies the bundle to the current user's macOS VST3 directory |
-| `just test` | Runs the portable C++ tests with no plugin SDK or audio device |
-| `just adsr` | Runs the [envelope timing audit](docs/research/adsr.md) and writes per-layer measurements to `output/adsr.csv` |
-| `just demo` | Renders an original eight-bar pluck-to-lead passage and pad to `output/Awakth.wav` |
-| `just screenshots` | Checks access to all 179 parameters and tests filter linking, envelope dragging, numeric entry, waveform selection, modulation menus and step painting. Captures the three pages, modulation menus, linked filters and an active edit using the native renderer and FFmpeg |
-| `just validate 10` | Runs pluginval against the local VST3. Set `PLUGINVAL` for a custom executable |
-| `just host-test` | Builds the sibling Rust host example and renders its Helgewave anthem through the VST3 |
-| `just host-test nu-nrg` | Exercises the host's pluck-to-lead automation. The moon fixture also works |
-| `just format` | Runs clang-format over the sources |
+| `just build` | Build everything. The bundle goes to `output/Awakth.vst3`, ad-hoc signed on macOS. |
+| `just test` | Build and run the tests: the engine and editor tests, and an offline VST3 host that loads the built bundle and checks automation. |
+| `just warnings` | A strict warning pass (`-Wall -Wextra -Wpedantic -Werror`) over the headers. |
+| `just install` | Copy the bundle to the VST3 folder of the current user (table in [Install](#install)). |
+| `just ui` | Open the standalone. |
+| `just screenshots` | macOS and Linux: drive the editor through its pages and menus, check every parameter and the main gestures, and write the PNGs in `docs/screenshots/`. Needs FFmpeg. |
+| `just adsr` | macOS and Linux: measure the envelope timing and write `output/adsr.csv`. |
+| `just demo` | macOS and Linux: render an eight-bar pluck-to-lead passage and a pad to `output/Awakth.wav`. |
+| `just validate 10` | macOS and Linux: run pluginval at strictness 10. `PLUGINVAL` selects another executable. |
+| `just host-test [anthem\|nu-nrg\|moon]` | macOS and Linux: render a riff from the [trance timeline example](https://github.com/HelgeSverre/rust-vst3-host/blob/main/vst3-host/examples/trance_timeline_demo.rs) of rust-vst3-host through the VST3. Needs Cargo and a checkout at `../vst-host` or `AWAKTH_HOST_DIR`. |
+| `just format` | macOS and Linux: run clang-format over the sources. |
+| `just sign "<identity>"`, `just notarize <profile>` | macOS: sign the bundle with a Developer ID identity, and send it to the Apple notary service. |
+| `just clean` | Delete `build/` and `output/`. |
 
-The host tests require Cargo and the [trance timeline example](../vst-host/vst3-host/examples/trance_timeline_demo.rs). Set `AWAKTH_HOST_DIR` if the host is elsewhere. Their WAV files include the host's processing. The standalone demo uses only Awakth. The host's channel-2 program and level controls are specific to its TestSynth. Awakth accepts all MIDI channels into one shared patch.
+The environment variables `AWAKTH_BUILD_DIR`, `AWAKTH_OUTPUT_DIR` and `AWAKTH_BUILD_TYPE` change the defaults. `AWAKTH_CMAKE_FLAGS` adds CMake arguments, for example `-DAWAKTH_BUILD_STANDALONE=OFF` on a machine without an audio backend, or `-DAWAKTH_DPF_DIR=/absolute/path/to/DPF` to build against an existing DPF checkout. That checkout is not patched, so it lacks the fixes in `tools/*.patch`.
 
-For an existing DPF checkout use `AWAKTH_CMAKE_FLAGS="-DAWAKTH_DPF_DIR=/absolute/path/to/DPF" just build`. That checkout stays untouched. The default fetched build applies the project's Pugl, RtAudio, MIDI mapping and tail reporting patches. Use the default build for those fixes.
+The host's channel-2 program and level controls belong to its own test synth. Awakth plays all MIDI channels with one patch.
 
-## Engineering
+## How it works
 
 ```text
 MIDI notes → held keys / arp → up to 16 voices
@@ -88,19 +150,26 @@ MIDI notes → held keys / arp → up to 16 voices
                    → step gate → FX → low-band stereo control → compressor → master → stereo
 ```
 
-Each note can drive up to 36 oscillator lanes. Saw and pulse edges use PolyBLEP correction. Detune pairs have mirrored offsets and alternate their stereo orientation. The engine smooths continuous controls at eight-sample intervals, dispatches MIDI at the event frame and prepares delay lines outside the render callback. The stereo filters use trapezoidal state-variable stages.
+A note drives up to 36 oscillator voices. Saw and pulse edges use PolyBLEP. Detune pairs have mirrored offsets and alternate their stereo sides. The engine smooths continuous controls every eight samples, handles MIDI at the event's sample and prepares the delay lines outside the audio callback. The filters are trapezoidal state-variable filters.
 
-- [Parameter contract](dsp/Parameters.hpp) defines 179 automatable IDs, units and ranges. Keep the published order stable. Cutoff, envelope times, detune and LFO rates have nonlinear mappings from host values to editor units.
-- [Factory sounds](dsp/Programs.hpp), [voice](dsp/Voice.hpp), [MIDI and clock](dsp/Engine.hpp), [rack](dsp/Effects.hpp) and [tail estimate](dsp/Tail.hpp) compile independently of DPF.
-- [Processor](plugin/Processor.cpp) and [editor](plugin/Editor.cpp) adapt those controls to DPF. [Surface](plugin/Surface.hpp) draws the panel in NanoVG. The [concepts](docs/concepts/) are design studies. The plugin ships no generated interface bitmaps.
-- [Research notes](docs/research/README.md) compare the commercial instruments and the local projects. They include source links, implementation decisions and open questions.
+| File | Content |
+| --- | --- |
+| [`dsp/Parameters.hpp`](dsp/Parameters.hpp) | The 179 automatable parameters with IDs, units and ranges. Hosts store the IDs, so new parameters go at the end. |
+| [`dsp/Programs.hpp`](dsp/Programs.hpp) | The factory programs. |
+| [`dsp/Voice.hpp`](dsp/Voice.hpp), [`dsp/Engine.hpp`](dsp/Engine.hpp), [`dsp/Effects.hpp`](dsp/Effects.hpp), [`dsp/Tail.hpp`](dsp/Tail.hpp) | The voice, MIDI and clock, the effects, and the tail estimate. None of `dsp/` needs DPF. |
+| [`plugin/Processor.cpp`](plugin/Processor.cpp), [`plugin/Editor.cpp`](plugin/Editor.cpp) | The DPF plugin and editor. [`plugin/Surface.hpp`](plugin/Surface.hpp) draws the panel with NanoVG. |
+| [`plugin/ProgramMenu.hpp`](plugin/ProgramMenu.hpp) | The groups of the program menu. |
+
+[`docs/research/`](docs/research/README.md) compares commercial instruments and related projects, with sources and the decisions taken. [`docs/concepts/`](docs/concepts/) holds the design studies for the editor.
 
 ### Verification
 
-The Apple Silicon build passed pluginval at strictness 10 and the [engine tests](tests/instrument_test.cpp) under AddressSanitizer and UndefinedBehaviorSanitizer. The tests exercise every preset at 44.1, 48 and 96 kHz, tuning, unison balance, high-note alias energy, mono compatibility, tempo delay, note lifetime, release tails, block boundaries and parameter extremes. The endpoint tests check finite output and bounded peaks. They do not grade the sound of a preset.
+On Apple silicon the plugin passes pluginval at strictness 10, and the [engine tests](tests/instrument_test.cpp) pass under AddressSanitizer and UndefinedBehaviorSanitizer. The tests run every program at 44.1, 48 and 96 kHz and check tuning, unison balance, alias energy of high notes, mono compatibility, tempo delay, note lifetime, release tails, block boundaries and parameter extremes. They check that the output stays finite and bounded, not how a program sounds.
 
-Both pluginval and the Rust host can log DPF shutdown warnings about processor and controller references. The pinned wrapper queues those components for cleanup at module unload. Validation and offline rendering complete successfully. The bundle is ad-hoc signed for local development. No distribution signing or notarization has been done.
+pluginval and the Rust host can log DPF shutdown warnings about processor and controller references. The pinned DPF frees those components when the module unloads.
 
-### Credits
+## Credits
 
-[DPF](tools/DPF-LICENSE) by Filipe Coelho. The standalone uses RtAudio by Gary P. Scavone. The macOS display and shutdown patches derive from Helge Sverre's [NineOhNine tooling](tools/NineOhNine-LICENSE). The [Audiowide](assets/Audiowide-OFL.txt) wordmark and [Chakra Petch](assets/ChakraPetch-OFL.txt) interface fonts are embedded under the SIL Open Font License.
+- [DPF](https://github.com/DISTRHO/DPF) by Filipe Coelho ([licence](tools/DPF-LICENSE)), with the pugl, NanoVG and, in the standalone, RtAudio libraries that it includes.
+- The pugl and RtAudio patches for macOS come from NineOhNine ([licence](tools/NineOhNine-LICENSE)).
+- The [Audiowide](assets/Audiowide-OFL.txt) font of the wordmark is by Astigmatic, the [Chakra Petch](assets/ChakraPetch-OFL.txt) font of the panel by the Chakra Petch Project Authors. Both use the SIL Open Font License 1.1.
