@@ -33,10 +33,11 @@ Under **Voice**, click **All** for both layers or **A** or **B** for just one. U
 - **Voice** covers pitch, fine tuning, level, pan, unison, vibrato, pulse width, filter controls and both ADSRs. The envelope time controls keep their logarithmic scale. **Vibrato** varies the pitch using LFO 1.
 - **Oscillator** adjusts each generator independently. **Pulse Width** is audible on the pulse waveform. With no modulation the duty cycle is 50%. Detune, width and blend need more than one unison voice.
 - **LFO / Performance** includes free and synced LFO rates, LFO depths, glide, velocity sensitivity, gate duration and gate mix. Changes to synced rates multiply the speed of the selected division. Glide applies in Mono and Legato.
+- **Filter Balance** is in the LFO / Performance column. Try **Velocity → Filter Balance** at +80% with Parallel routing and the slider a little toward A. Harder notes lean toward B. For this destination each note has one balance. Its generic envelope sources follow A when A is active and otherwise B. Choose an explicit envelope source to override that choice.
 - **Effects / Out** covers the effects rack and master level. Delay Time stretches or shrinks the selected division and all its taps together, from a quarter to four times the base step. The step is limited to three seconds, for a maximum four-step phrase of twelve seconds. Moving it while audio is in the delay also changes the pitch of the repeats.
 - **Route Depth** varies another row's amount. A zero base amount is useful when a macro or wheel should introduce an effect gradually. Depth assignments use their own base amounts. They do not recursively modulate other depth assignments.
 
-The 139 destinations count each scope separately. Waveform and filter type, oscillator power, voice counts and sequencer modes remain direct switches. Control positions show the saved patch values. Modulation leaves those values intact.
+The 140 destinations count each scope separately. Waveform and filter type, oscillator power, voice counts and sequencer modes remain direct switches. Control positions show the saved patch values. Modulation leaves those values intact.
 
 ## Choosing the source
 
@@ -53,3 +54,5 @@ Voice destinations use each note's own expression and envelopes. Shared controls
 ## Existing projects
 
 The original 145 parameter IDs, source and destination indices, amount ranges and factory assignments are preserved. The additional rows and macros are appended. VST3 patch state stores the selector values by parameter symbol. If your DAW saves automation as fractions of the selector range, check existing **Mod Source** and **Mod Target** automation lanes because those ranges have expanded. The amount lanes keep their previous scale.
+
+Filter Balance follows Mod 16 Depth in the destination list. All 139 earlier destinations retain their indices. If you recorded automation on a Mod Target selector, check it after updating. The maximum selector index changed from 138 to 139, so a host storing normalized fractions can select a different destination. Saved patch values and the modulation amounts retain their original meaning.

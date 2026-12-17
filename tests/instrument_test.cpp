@@ -564,7 +564,9 @@ void matrixAudio() {
         CHECK(via(0, 0) == wet);
         CHECK(via(0, 1) == dry);
     }
-    for (int dst = 0; dst < mod::RouteDepth; ++dst) {
+    for (int dst = 0; dst < mod::TargetCount; ++dst) {
+        if (mod::depthTarget(dst))
+            continue;
         assign(p, 15, mod::Constant, dst, .2f);
         auto delta = render(p);
         if (delta < 1.e-5)
@@ -675,6 +677,118 @@ void effectDisplays() {
     const float shortTail = tail(0, 1), longTail = tail(1, 1);
     CHECK(longTail > shortTail && longTail == tail(1, 1));
     CHECK(tail(1, 0) < longTail);
+}
+void filterRouting() {
+    static_assert(FilterRouting == 182 && FilterBalance == 183);
+    static_assert(mod::RouteDepth == 123 && mod::FilterBalance == 139);
+    auto p = initial();
+    CHECK(p[FilterRouting] == 0 && p[FilterBalance] == 0);
+    // Compare the editor's magnitude to an impulse through each of the actual filters.
+    for (float sr : {44100.f, 48000.f, 96000.f}) {
+        for (int mode = 0; mode < 6; ++mode) {
+            FilterSettings f;
+            f.configure(mode, 1800, .68f, sr);
+            for (float hz : {900.f, 1800.f, 3600.f}) {
+                Filter state;
+                std::complex<double> response{};
+                for (int i = 0; i < 2048; ++i) {
+                    Stereo out = state.process({i ? 0.f : 1.f, 0}, f);
+                    CHECK(out.r == 0);
+                    response += std::polar(1., -6.283185307179586 * hz * i / sr) * double(out.l);
+                }
+                CHECK(std::abs(20 * std::log10(std::abs(response)) - plots::filterDb(f, hz, sr)) <
+                      .005);
+            }
+        }
+    }
+    // A and B have different responses and drive. In Serial the center must
+    // really cascade the stages, including the second nonlinear drive.
+    FilterSettings a, b;
+    a.configure(0, 1800, .4f, 48000);
+    b.configure(3, 550, .2f, 48000);
+    a.drive = .33f;
+    b.drive = .57f;
+    for (int n : {0, 1})
+        for (auto mode : {Routing::Split, Routing::Parallel, Routing::Serial})
+            for (float balance : {-1.f, -.5f, 0.f, .5f, 1.f}) {
+                FilterPaths mix;
+                mix.control(mode, n, balance, 48000);
+                Filter fa, fb, fab;
+                for (int j = 0; j < 384; ++j) {
+                    const Stereo in{.38f * std::sin(j * .1f), .2f * std::cos(j * .14f)};
+                    const auto left = fa.process(in, a), right = fb.process(in, b),
+                               both = fab.process(left, b);
+                    auto expected = [&](float x, float y, float z) {
+                        if (mode == Routing::Split)
+                            return n ? y * std::min(1.f, 1 + balance)
+                                     : x * std::min(1.f, 1 - balance);
+                        if (mode == Routing::Parallel)
+                            return x + (y - x) * (.5f + .5f * balance);
+                        return z + ((balance < 0 ? x : y) - z) * std::abs(balance);
+                    };
+                    const auto out = mix.process(in, n, a, b);
+                    CHECK(std::abs(out.l - expected(left.l, right.l, both.l)) < 1.e-6f);
+                    CHECK(std::abs(out.r - expected(left.r, right.r, both.r)) < 1.e-6f);
+                }
+            }
+
+    // A routing switch, even one reversed during a fade, must never step the output.
+    FilterPaths mix;
+    a.configure(5, 1200, 0, 48000);
+    b = a;
+    a.drive = 0;
+    b.drive = 0;
+    const Stereo signal{.5f, .5f};
+    float last = 0;
+    for (int frame = 0; frame < 1000; ++frame) {
+        const auto mode =
+            frame < 100 || (frame >= 215 && frame < 290) ? Routing::Split : Routing::Serial;
+        mix.control(mode, 0, 1, 48000);
+        const float output = mix.process(signal, 0, a, b).l;
+        CHECK(std::abs(output - last) < .002f);
+        last = output;
+    }
+    CHECK(last == .5f);
+
+    // One A oscillator through B. B's own filter envelope must work even though
+    // B's amp envelope and its source oscillators are silent.
+    p = initSaw();
+    p[layer(1) + Type] = 1;
+    p[layer(1) + Cutoff] = .4f;
+    p[layer(1) + Env] = 0;
+    p[FilterBalance] = 1;
+    Engine e;
+    e.prepare(48000);
+    auto play = [&] {
+        e.reset(p);
+        e.midi(0x90, 60, 115);
+        return measure(e, 12000).rms();
+    };
+    CHECK(play() == 0);
+    p[FilterRouting] = 1;
+    const auto dark = play();
+    CHECK(dark > .0001);
+    p[FilterRouting] = 2;
+    CHECK(play() == dark);
+    p[layer(1) + Env] = 1;
+    const auto open = play();
+    CHECK(open > dark * 1.1);
+    p[layer(1) + Attack] = 1;
+    p[layer(1) + Sustain] = 0;
+    CHECK(play() == open);
+    p[FilterBalance] = 0;
+    p[route(15)] = mod::Velocity;
+    p[route(15) + 1] = mod::FilterBalance;
+    p[route(15) + 2] = 1;
+    mod::Matrix matrix;
+    matrix.read(p);
+    for (float velocity : {.25f, .75f}) {
+        Voice v;
+        v.start(p, 60, 0, velocity, 1, false);
+        v.control(p, 48000, matrix, {});
+        CHECK(v.parts[0].paths.gains[1] == velocity);
+        CHECK(v.parts[1].paths.gains[2] == 1 - velocity);
+    }
 }
 void delayPatterns() {
     for (int i = 0; i < 8; ++i) {
@@ -826,6 +940,7 @@ int main() {
     lifecycle();
     layerRelease();
     effectDisplays();
+    filterRouting();
     delayPatterns();
     effectsAndClock();
     matrixAudio();

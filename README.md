@@ -9,15 +9,19 @@
 
 Four oscillators in two layers, each oscillator a stack of up to nine detuned voices. Two filters, four envelopes, two LFOs, an arpeggiator with a trance gate, a modulation matrix and an effects rack. 44 factory programs.
 
-![The Awakth editor](docs/screenshots/synth.png)
+![Awakth's Synth page with the First Light preset and both filter cutoffs](docs/screenshots/synth.png)
+
+| Filters | Modulation | Effects |
+| :---: | :---: | :---: |
+| [![Parallel filters and their response curves](docs/screenshots/filters.png)](docs/screenshots/filters.png) | [![The 16 modulation routes and macro assignments](docs/screenshots/matrix.png)](docs/screenshots/matrix.png) | [![The effects rack with active response displays](docs/screenshots/fx-active.png)](docs/screenshots/fx-active.png) |
 
 ## What it does
 
-- **Two layers.** A1 and A2 go through filter A, B1 and B2 through filter B. Each layer has an amp envelope and a filter envelope.
+- **Two layers.** A1 and A2 form layer A, B1 and B2 form layer B. Each layer has its own amp envelope. Use Split, Parallel or Serial to route the layers through the two filters.
 - **Stacked oscillators.** Saw, pulse, triangle, sine or noise, with 1 to 9 voices, tuning, pan, detune, blend and stereo width.
 - **Filters.** LP 24, LP 12, BP 12, HP 12, HP 24 or bypass, with drive, envelope depth and key tracking. **Link** edits both filters at once.
 - **Arpeggiator and trance gate.** 16 steps with a velocity each. The gate applies the same steps to the volume.
-- **Modulation.** 16 bipolar routes, 39 sources, 139 destinations and four macros. See [docs/modulation.md](docs/modulation.md).
+- **Modulation.** 16 bipolar routes, 39 sources, 140 destinations and four macros. See [docs/modulation.md](docs/modulation.md).
 - **Effects.** Saturation, phaser, chorus, two-band EQ, stereo delay, reverb and compressor, in that order.
 - **Voicing.** Poly with up to 16 notes, Mono or Legato, with glide in Mono and Legato.
 
@@ -56,7 +60,7 @@ Switching windows releases the computer keys. In the VST3 the keyboard stays wit
 
 ### Programs
 
-Click the program name to open the menu. It groups the programs under Leads, Plucks, Keys / Stabs, Pads, Arps / Gates, Basses, Arp / Gate Basses and Utility / FX. The arrows step through the programs in bank order, and `*` marks an edited program. The host saves the edited sound with its session; there is no user preset library.
+Click the program name to open the [program menu](docs/screenshots/programs.png). It groups the programs under Leads, Plucks, Keys / Stabs, Pads, Arps / Gates, Basses, Arp / Gate Basses and Utility / FX. The arrows step through the programs in bank order, and `*` marks an edited program. The host saves the edited sound with its session. There is no user preset library.
 
 Some programs need a particular way of playing:
 
@@ -79,14 +83,14 @@ The mod wheel does something in every program: vibrato on leads, keys and the ch
 
 ### Controls
 
-Switch between **Synth**, **Modulation** and **Effects** at the top. The four macro knobs stay above the keyboard on every page. Hover a control to see its name and value in the preset display.
+Switch between **Synth**, **Filters**, **Modulation** and **Effects** at the top. The four macro knobs stay above the keyboard on every page. Hover a control to see its name and value in the preset display.
 
 | Control | What it does |
 | --- | --- |
 | **A1, A2, B1, B2** | Turn the oscillator on or off. |
 | **Detune, Blend, Width** | The offset of the outer pair in cents, the level of the outer voices against the center, and the stereo spread of the pairs. With an even voice count, the innermost pair is the center. |
 | **Drift / Reset** | Drift gives each note random start phases. Reset starts every note at the same phases, for repeatable attacks. |
-| **Filter A / B** | Select the filter to edit. **Env** is the envelope depth, **Track** the key tracking. |
+| **Filter A / B** | Synth shows both cutoffs, both types, routing and balance. Open **Filters** for resonance, drive, envelope depth and key tracking. |
 | [**Link**](docs/screenshots/linked.png) | Knob moves apply to both filters and keep the offset between them until one reaches its limit. A filter type applies to both. Link belongs to the open editor; automation, program recall and the envelopes stay separate. |
 | **Envelopes** | Drag attack, decay and release sideways and sustain up or down. Time is logarithmic. The drawing uses straight lines; the sound uses exponential decay and release. |
 | **LFO 1, LFO 2** | A waveform and a rate, free in Hz or a tempo division. Route them on the [Modulation](docs/screenshots/matrix.png) page. Wheel vibrato runs through LFO 1. |
@@ -97,6 +101,23 @@ Switch between **Synth**, **Modulation** and **Effects** at the top. The four ma
 | Scroll, or the arrow keys | Change the control under the pointer, or the one you clicked last. |
 | Double-click a knob or envelope handle | Resets it. |
 | [Double-click an envelope value](docs/screenshots/entry.png) | Type a time in ms (1–8192) or a sustain in % (0–100). A point or a comma works as the decimal separator. Enter applies, Esc cancels. |
+
+### Dual filters
+
+On **Synth**, use the menu above the cutoffs to choose a signal path. The **BAL** slider moves toward filter A on the left and B on the right. Double-click to center it. On [**Filters**](docs/screenshots/filters.png) the same controls sit between the response graphs.
+
+| Routing | At the center | At the ends |
+| --- | --- | --- |
+| [**Split**](docs/screenshots/split.png) | A1/A2 go through A and B1/B2 through B. Both keep their original level. This is the factory default. | Isolates one layer. An empty side is silent. |
+| [**Parallel**](docs/screenshots/filters.png) | Both layers feed both filters, with a 50/50 blend of their outputs. | Both layers go through just A or just B. |
+| [**Serial**](docs/screenshots/serial.png) | Both layers pass through A and then B. | Fades from A alone through the full chain to B alone. |
+
+Try **Northern Line** in Serial with A set to LP 24 at 1.85 kHz and B to HP 12 at 550 Hz. Hold a chord and sweep Balance. In the middle, B removes the lows from the softened sound of A. Switch to Parallel to hear the two filters side by side.
+
+- Drag either graph horizontally for cutoff and vertically for resonance. Hold Shift for finer control. Double-click to reset both values. **Link** applies the gesture to both filters.
+- The curves show the base response at the current sample rate. Drive, envelope motion and matrix offsets affect the sound independently. Drag the envelope handles or double-click a value to type it, just as on Synth.
+- Filter envelopes follow their filter, and amp envelopes follow their oscillator pair. In Parallel and Serial the B filter and its envelope work even if both B oscillators are off.
+- **Filter Routing** and **Filter Balance** have VST3 automation lanes. Filter Balance is also a [per-note modulation destination](docs/modulation.md). The routing selector fades between paths over 8 ms.
 
 ### Arp & Gate
 
@@ -137,7 +158,7 @@ The DAW's **Delay Time** lane keeps its original eight values. **Delay Scale** m
 
 ### DAW automation and MIDI
 
-All 182 sound parameters have named VST3 automation lanes. The [parameter map](docs/parameters.csv) lists their IDs, state keys, units, step counts and defaults. Run `just parameters` to read the map from a local build. The default build accepts automation while stopped and applies points at their supplied offsets during playback. Continuous controls still use the synth's smoothing.
+All 184 sound parameters have named VST3 automation lanes. The [parameter map](docs/parameters.csv) lists their IDs, state keys, units, step counts and defaults. Run `just parameters` to read the map from a local build. The default build accepts automation while stopped and applies points at their supplied offsets during playback. Continuous controls still use the synth's smoothing.
 
 - **Filter sweeps** use **Cutoff** for A and **B Cutoff** for B. In hosts with text entry, try `2 kHz` for cutoff or `250 ms` for attack. The original A1 names **Waveform**, **Detune** and **Mix** refer to waveform, detune and blend.
 - **Arp & Gate** uses **Arpeggiator** for direction, **Note Gate** for Gate Time and **Trance Gate** for Gate Mix. Automate both Arpeggiator and Trance Gate to zero for the panel's Off action. **Internal Tempo** applies when there is no host tempo.
@@ -175,8 +196,8 @@ The host's channel-2 program and level controls belong to its own test synth. Aw
 
 ```text
 MIDI notes → held keys / arp → up to 16 voices
-                               ├ A1 + A2 → filter A → amp A ┐
-                               └ B1 + B2 → filter B → amp B ┘
+                               ├ A1 + A2 → filter routing → amp A ┐
+                               └ B1 + B2 → filter routing → amp B ┘
                    → step gate → FX → low-band stereo control → compressor → master → stereo
 ```
 
@@ -184,7 +205,7 @@ A note drives up to 36 oscillator voices. Saw and pulse edges use PolyBLEP. Detu
 
 | File | Content |
 | --- | --- |
-| [`dsp/Parameters.hpp`](dsp/Parameters.hpp) | The 182 automatable parameters with IDs, units and ranges. Hosts store the IDs, so new parameters go at the end. |
+| [`dsp/Parameters.hpp`](dsp/Parameters.hpp) | The 184 automatable parameters with IDs, units and ranges. Hosts store the IDs, so new parameters go at the end. |
 | [`dsp/Programs.hpp`](dsp/Programs.hpp) | The factory programs. |
 | [`dsp/Voice.hpp`](dsp/Voice.hpp), [`dsp/Engine.hpp`](dsp/Engine.hpp), [`dsp/Effects.hpp`](dsp/Effects.hpp), [`dsp/Delay.hpp`](dsp/Delay.hpp), [`dsp/Tail.hpp`](dsp/Tail.hpp) | The voice, MIDI and clock, the effects, and the tail estimate. None of `dsp/` needs DPF. |
 | [`plugin/Processor.cpp`](plugin/Processor.cpp), [`plugin/Editor.cpp`](plugin/Editor.cpp) | The DPF plugin and editor. [`plugin/Surface.hpp`](plugin/Surface.hpp) draws the panel with NanoVG. |

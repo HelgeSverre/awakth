@@ -19,14 +19,16 @@ class Editor final : public Surface {
     const bool standalone = getApp().isStandalone();
     ComputerKeyboard typing;
     EnvelopeEdit entry;
-    int page = 0, program = 0, focus = -1, playing = 0, currentStep = -1;
+    enum Page { SynthPage, FiltersPage, MatrixPage, EffectsPage };
+    int page = SynthPage, program = 0, focus = -1, playing = 0, currentStep = -1;
     int menu = -1, audition = -1;
     uint64_t notes = 0;
     Rect anchor{};
     Hit drag{};
     float lastX = 0, lastY = 0, dragValue = 0, meter[2]{};
     float hostBpm = 0;
-    int filterTab = 0, paired = -1;
+    int paired = -1;
+    float resOffset = 0;
     bool linked = false;
     float linkOffset = 0;
     DGL_NAMESPACE::MouseCursor cursor = DGL_NAMESPACE::kMouseCursorArrow;
@@ -123,16 +125,16 @@ class Editor final : public Surface {
         textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
         fillColor(f.ink);
         text(22, 29, "AWAKTH", nullptr);
-        glass({138, 9, 427, 39});
+        glass({138, 9, 367, 39});
         presetArrow({138, 9, 34, 39}, Kind::Prev);
-        presetArrow({531, 9, 34, 39}, Kind::Next);
+        presetArrow({471, 9, 34, 39}, Kind::Next);
         add(programBrowser, Kind::Program);
         if (over(programBrowser))
             edge(programBrowser.inset(1), f.light);
-        line(587, 12, 587, 45, f.edge);
-        const char *tabs[] = {"SYNTH", "MODULATION", "EFFECTS"};
-        const float left[] = {605, 700, 817, 913};
-        for (int n = 0; n < 3; ++n) {
+        line(520, 12, 520, 45, f.edge);
+        const char *tabs[] = {"SYNTH", "FILTERS", "MODULATION", "EFFECTS"};
+        const float left[] = {536, 624, 718, 830, 915};
+        for (int n = 0; n < 4; ++n) {
             Rect tab{left[n], 13, left[n + 1] - left[n] - 6, 30};
             add(tab, Kind::Tab, n);
             button(tab, tabs[n], n == page, 12);
@@ -254,26 +256,7 @@ class Editor final : public Surface {
         if (!enabled && !over(row) && !(held >= i && held < i + OscSize))
             box(row, fade(blackInk, .39f), 0);
     }
-    void filter(float y) {
-        const int i = layer(filterTab);
-        label(498, y + 21, "FILTER", 12.5f, f.ink, ALIGN_LEFT, true, .45f);
-        for (int n = 0; n < 2; ++n) {
-            Rect tab{550.f + 33 * n, y + 8, 30, 24};
-            add(tab, Kind::FilterTab, n);
-            button(tab, n ? "B" : "A", filterTab == n);
-        }
-        Rect link{622, y + 8, 59, 24};
-        add(link, Kind::FilterLink);
-        button(link, "");
-        led(633, link.cy(), linked);
-        label(659, link.cy(), "LINK", 11.5f, linked ? white : f.sub);
-        select({498, y + 43, 80, 24}, i + Type);
-        dial(538, y + 127, 25, i + Cutoff, "CUTOFF", true, true);
-        dial(613, y + 74, 14, i + Resonance, "RES");
-        dial(664, y + 74, 14, i + Drive, "DRIVE");
-        dial(613, y + 149, 14, i + Env, "ENV");
-        dial(664, y + 149, 14, i + Track, "TRACK");
-    }
+#include "Filters.inc"
     void lfoRow(float x, float y, int n) {
         const int i = lfo(n);
         label(x + 12, y + 16, n ? "LFO 2" : "LFO 1", 12, f.ink, ALIGN_LEFT, true, .5f);
@@ -286,13 +269,15 @@ class Editor final : public Surface {
         dial(x + 125, y + 49, 14, p[i + 3] ? i + 3 : i + 1, "RATE");
         dial(x + 176, y + 49, 14, i + 2, "DEPTH");
     }
-    void envelope(float x, float y, int id, const char *title, C color) {
-        label(x, y + 20, title, 13, f.ink, ALIGN_LEFT, true, .6f);
-        Rect r{x, y + 38, EnvelopePlot::width, EnvelopePlot::height};
+    void envelope(float x, float y, int id, const char *title, C color, bool compact = false) {
+        label(x, y + 20, title, compact ? 11.5f : 13.f, f.ink, ALIGN_LEFT, true, .6f);
+        Rect r{x, y + 38, compact ? 143.f : EnvelopePlot::width,
+               compact ? 61.f : EnvelopePlot::height};
         glass(r);
-        const EnvelopePlot plot(r.x, r.y, p[id], p[id + 1], p[id + 2], p[id + 3]);
-        grid(r.inset(EnvelopePlot::margin), 4, 2);
-        line(plot.origin.x, plot.origin.y, r.x + r.w - EnvelopePlot::margin, plot.origin.y, f.edge);
+        const EnvelopePlot plot(r.x, r.y, p[id], p[id + 1], p[id + 2], p[id + 3], compact);
+        const float margin = compact ? 7.5f : EnvelopePlot::margin;
+        grid(r.inset(margin), 4, 2);
+        line(plot.origin.x, plot.origin.y, r.x + r.w - margin, plot.origin.y, f.edge);
         // A schematic of the four controls. The DSP keeps its exponential decay and release.
         const EnvelopePlot::Point nodes[] = {plot.attack, plot.decay, plot.sustain, plot.release};
         beginPath();
@@ -306,13 +291,14 @@ class Editor final : public Surface {
         for (int j = 0; j < 4; ++j) {
             const int param = id + j;
             auto point = nodes[j];
-            Rect field{x + j * r.w / 4, y + 140, r.w / 4, 42};
-            add(point.hit(), j == 2 ? Kind::LevelHandle : Kind::TimeHandle, param);
+            Rect field = compact ? Rect{x + 156 + j * 55, y + 28, 54, 54}
+                                 : Rect{x + j * r.w / 4, y + 140, r.w / 4, 42};
+            const auto hit = point.hit().inset(compact ? 4.5f : 0.f);
+            add(hit, j == 2 ? Kind::LevelHandle : Kind::TimeHandle, param);
             add(field, Kind::EnvelopeValue, param);
             const bool editing = entry.id == param;
             const bool active =
-                entry.id >= 0 ? editing
-                              : held == param || (held < 0 && (over(point.hit()) || over(field)));
+                entry.id >= 0 ? editing : held == param || (held < 0 && (over(hit) || over(field)));
             if (active) {
                 const char *hint = j == 2 ? "Drag up / down" : "Drag left / right";
                 if (editing)
@@ -321,7 +307,7 @@ class Editor final : public Surface {
                     hint = "Shift for fine edits";
                 else if (held < 0 && over(field))
                     hint = "Double-click to type";
-                label(x + r.w, y + 20, hint, 11, color, ALIGN_RIGHT);
+                label(x + (compact ? 375 : r.w), y + 20, hint, 11, color, ALIGN_RIGHT);
                 box(field, fade(color, .11f));
             }
             Rect handle{point.x - 3, point.y - 3, 6, 6};
@@ -329,14 +315,18 @@ class Editor final : public Surface {
                 handle = handle.inset(-1);
             box(handle, active ? color : blackInk, .6f);
             edge(handle, active ? white : color, .6f, 1.5f);
-            label(field.cx(), field.y + 10, titles[j], 12, active ? color : f.sub);
+            label(field.cx(), field.y + 10, titles[j], compact ? 10.5f : 12.f,
+                  active ? color : f.sub);
+            const float textY = field.y + (compact ? 40 : 28);
+            if (compact)
+                glass({field.x + 2, textY - 13, field.w - 4, 26});
             if (editing) {
-                Rect input{field.x + 1, field.y + 18, field.w - 2, 21};
+                Rect input{field.x + 1, textY - 10, field.w - 2, 21};
                 box(input, blackInk);
                 edge(input, entry.invalid ? warning : f.secondary);
-                label(field.cx(), field.y + 28, entry.text + "|", 12, white);
+                label(field.cx(), textY, entry.text + "|", 12, white);
             } else
-                label(field.cx(), field.y + 28, display(param, p[param]), 12.5f,
+                label(field.cx(), textY, display(param, p[param]), compact ? 11.f : 12.5f,
                       active ? color : f.ink);
         }
     }
@@ -351,14 +341,14 @@ class Editor final : public Surface {
             line(943, y + 10, 943, y + 177, f.edge);
             envelope(708, y, layer(n) + FAttack, n ? "FILTER ENV B" : "FILTER ENV A", f.secondary);
             envelope(954, y, layer(n) + Attack, n ? "AMP ENV B" : "AMP ENV A", f.accent);
-            Rect controls{699, y + 1, 491, 185};
-            if (!p[osc(n * 2) + Enabled] && !p[osc(n * 2 + 1) + Enabled] && !over(controls) &&
-                !(held >= layer(n) && held < layer(n + 1)) &&
+            // With a shared signal a filter can be in use while its oscillator pair is off.
+            Rect controls = filterFed(n) ? Rect{944, y + 1, 246, 185} : Rect{699, y + 1, 491, 185};
+            if (!hasSource(n) && !over(controls) && !(held >= layer(n) && held < layer(n + 1)) &&
                 !(entry.id >= layer(n) && entry.id < layer(n + 1)))
                 box(controls, fade(blackInk, .29f), 0);
         }
         panel({488, 65, 204, 187});
-        filter(65);
+        filterSummary();
         lfoPair(488);
     }
     void lfoPair(float x) {
@@ -482,47 +472,51 @@ class Editor final : public Surface {
         auto control = held >= 0 ? drag : target();
         int id = held >= 0 ? held : control.id;
         if (entry.id >= 0) {
-            label(195, 29, specs[entry.id].name, 13, f.sub, ALIGN_LEFT);
-            label(507, 29, entry.invalid ? "Outside range" : "Enter to apply   Esc to cancel", 12,
+            label(184, 29, specs[entry.id].name, 13, f.sub, ALIGN_LEFT);
+            label(452, 29, entry.invalid ? "Outside range" : "Enter / Esc", 12,
                   entry.invalid ? warning : f.secondary, ALIGN_RIGHT);
         } else if (!popup && control.kind == Kind::GateOnly) {
-            label(351, 29, "Pulse held notes without retriggering", 13, f.ink);
+            label(321, 29, "Pulse held notes without retriggering", 13, f.ink);
         } else if (!popup && control.kind == Kind::Value && id == Length) {
-            label(351, 29, "End loop at step " + std::to_string(control.option), 13, f.ink);
+            label(321, 29, "End loop at step " + std::to_string(control.option), 13, f.ink);
         } else if (!popup && control.kind == Kind::Value && id == Arp && !control.option) {
-            label(351, 29, "Stop arp and gate", 13, f.ink);
+            label(321, 29, "Stop arp and gate", 13, f.ink);
         } else if (!popup && control.kind == Kind::FilterLink) {
-            label(351, 29, linked ? "Edit filters independently" : "Move both filters together", 13,
+            label(321, 29, linked ? "Edit filters independently" : "Move both filters together", 13,
                   f.ink);
-        } else if (!popup && control.kind == Kind::FilterTab) {
-            label(351, 29, id == 0 ? "Filter A    /    A1 + A2" : "Filter B    /    B1 + B2", 13,
-                  f.ink);
+        } else if (!popup && control.kind == Kind::FilterHandle) {
+            label(184, 29, id == layer(0) + Cutoff ? "Cutoff A" : "Cutoff B", 12, f.sub, ALIGN_LEFT);
+            label(452, 29, display(id, p[id]) + "    Res " + display(id + 1, p[id + 1]), 12,
+                  f.secondary, ALIGN_RIGHT);
+        } else if (!popup && id == FilterBalance) {
+            label(184, 29, "Filter Balance", 13, f.sub, ALIGN_LEFT);
+            label(452, 29, balanceLabel(), 13, f.secondary, ALIGN_RIGHT);
         } else if (!popup && (id == Division || id == DelayShift)) {
-            label(195, 29, "Delay  " + delayClock().label(), 13, f.sub, ALIGN_LEFT);
-            label(507, 29, "First echo  " + firstEcho(), 13, f.secondary, ALIGN_RIGHT);
+            label(184, 29, "Delay  " + delayClock().label(), 13, f.sub, ALIGN_LEFT);
+            label(452, 29, "First echo  " + firstEcho(), 13, f.secondary, ALIGN_RIGHT);
         } else if (!popup && id >= Macro && id < Macro + 4 && control.kind == Kind::Knob) {
             const int n = id - Macro;
-            label(195, 29, "M" + std::to_string(n + 1) + "   /   CC" + std::to_string(16 + n), 12,
+            label(184, 29, "M" + std::to_string(n + 1) + "   /   CC" + std::to_string(16 + n), 12,
                   f.sub, ALIGN_LEFT);
-            label(354, 29, macroSummary(n), 12, f.ink);
-            label(507, 29, display(id, p[id]), 14, f.secondary, ALIGN_RIGHT);
+            label(321, 29, macroSummary(n), 12, f.ink);
+            label(452, 29, display(id, p[id]), 14, f.secondary, ALIGN_RIGHT);
         } else if (!popup && partner(id) >= 0) {
             const int field = (id - layer(0)) % LayerSize;
-            label(195, 29, specs[layer(0) + field].name, 12, f.sub, ALIGN_LEFT);
+            label(184, 29, specs[layer(0) + field].name, 12, f.sub, ALIGN_LEFT);
             for (int n = 0; n < 2; ++n) {
                 const int param = layer(n) + field;
-                label(400 + 107 * n, 29, (n ? "B  " : "A  ") + display(param, p[param]), 12,
-                      n == filterTab ? f.secondary : white, ALIGN_RIGHT);
+                label(366 + 86 * n, 29, (n ? "B  " : "A  ") + display(param, p[param]), 12,
+                      param == id ? f.secondary : white, ALIGN_RIGHT);
             }
         } else if (!popup && id >= 0 && control.kind != Kind::Tab) {
-            label(195, 29, specs[id].name, 13, f.sub, ALIGN_LEFT);
+            label(184, 29, specs[id].name, 13, f.sub, ALIGN_LEFT);
             float value = control.kind == Kind::Value ? control.option : p[id];
             const bool envelope = control.kind == Kind::EnvelopeValue ||
                                   control.kind == Kind::TimeHandle ||
                                   control.kind == Kind::LevelHandle;
             const char *hint = envelope && held < 0 ? envelopeHint(id) : nullptr;
             const auto detail = envelope ? envelopeDetail(id, value) : display(id, value);
-            label(507, 29, hint ? hint : detail, hint ? 12 : 14, f.secondary, ALIGN_RIGHT);
+            label(452, 29, hint ? hint : detail, hint ? 12 : 14, f.secondary, ALIGN_RIGHT);
         } else {
             int match = -1;
             for (int i = 0; i < int(programs.size()); ++i)
@@ -530,8 +524,8 @@ class Editor final : public Surface {
                     match = i;
             if (match >= 0)
                 program = match;
-            label(195, 29, programs[program].kind, 11, f.sub, ALIGN_LEFT);
-            label(507, 29, std::string(programs[program].name) + (match < 0 ? " *" : ""), 17, f.light,
+            label(184, 29, programs[program].kind, 11, f.sub, ALIGN_LEFT);
+            label(452, 29, std::string(programs[program].name) + (match < 0 ? " *" : ""), 17, f.light,
                   ALIGN_RIGHT);
         }
     }
@@ -587,7 +581,7 @@ class Editor final : public Surface {
             }
     }
     static constexpr int bank = Count;
-    static constexpr Rect programBrowser{172, 9, 359, 39};
+    static constexpr Rect programBrowser{172, 9, 299, 39};
     // Place a menu of the given size below its anchor, or above it when it does not fit.
     Rect menuBox(float w, float h) const {
         float x = std::clamp(anchor.cx() - w / 2, 8.f, W - w - 8), y = anchor.y + anchor.h + 5;
@@ -674,13 +668,16 @@ class Editor final : public Surface {
         grad({0, 0, W, H}, f.top, f.bottom, 0);
         header();
         switch (page) {
-        case 0:
+        case SynthPage:
             synth();
             break;
-        case 1:
+        case FiltersPage:
+            filterPage();
+            break;
+        case MatrixPage:
             matrix();
             break;
-        case 2:
+        case EffectsPage:
             effects();
             break;
         }
@@ -714,6 +711,7 @@ class Editor final : public Surface {
         case Kind::Slider:
             next = kMouseCursorLeftRight;
             break;
+        case Kind::FilterHandle:
         case Kind::Bar:
             next = kMouseCursorCrosshair;
             break;
@@ -783,6 +781,11 @@ class Editor final : public Surface {
         if (held >= 0) {
             if (held == Bend)
                 set(held, 0);
+            if (drag.kind == Kind::FilterHandle) {
+                editParameter(held + 1, false);
+                if (paired >= 0)
+                    editParameter(paired + 1, false);
+            }
             editParameter(held, false);
             held = -1;
         }
@@ -825,6 +828,14 @@ class Editor final : public Surface {
             set(held, specs[held].value((r.y + r.h - wheelInset - my) / (r.h - 2 * wheelInset)));
         else {
             float delta = (lastY - my + mx - lastX) / 155.f;
+            if (drag.kind == Kind::FilterHandle) {
+                delta = (mx - lastX) / r.w;
+                const float res =
+                    std::clamp(p[held + 1] + (fine ? .1f : 1.f) * (lastY - my) / r.h, 0.f, 1.f);
+                set(held + 1, res);
+                if (paired >= 0)
+                    set(paired + 1, res + resOffset);
+            }
             if (drag.kind == Kind::TimeHandle)
                 delta = (mx - lastX) / EnvelopePlot::timeDrag;
             if (drag.kind == Kind::EnvelopeValue)
@@ -832,7 +843,8 @@ class Editor final : public Surface {
             if (drag.kind == Kind::EqHandle)
                 delta = (lastY - my) / eqTravel;
             if (drag.kind == Kind::LevelHandle)
-                delta = (lastY - my) / EnvelopePlot::rise;
+                delta = (lastY - my) /
+                        (page == FiltersPage ? EnvelopePlot::rise * 61 / 97 : EnvelopePlot::rise);
             dragValue = std::clamp(dragValue + (fine ? .1f : 1.f) * delta, 0.f, 1.f);
             const float value = specs[held].value(dragValue);
             set(held, value);
@@ -890,9 +902,6 @@ class Editor final : public Surface {
                 change(Trance, 0);
             change(id, h.option);
             break;
-        case Kind::FilterTab:
-            filterTab = id;
-            break;
         case Kind::FilterLink:
             linked = !linked;
             break;
@@ -930,8 +939,11 @@ class Editor final : public Surface {
                 std::chrono::duration<double>(now - click).count() < .32) {
                 if (h.kind == Kind::EnvelopeValue)
                     entry.id = id;
-                else
+                else {
                     adjust(id, specs[id].def, true);
+                    if (h.kind == Kind::FilterHandle)
+                        adjust(id + 1, specs[id + 1].def, true);
+                }
                 previous = -1;
                 break;
             }
@@ -948,6 +960,13 @@ class Editor final : public Surface {
             if (paired >= 0) {
                 linkOffset = p[paired] - p[id];
                 editParameter(paired, true);
+            }
+            if (h.kind == Kind::FilterHandle) {
+                editParameter(id + 1, true);
+                if (paired >= 0) {
+                    resOffset = p[paired + 1] - p[id + 1];
+                    editParameter(paired + 1, true);
+                }
             }
             move(false);
         }
@@ -979,8 +998,9 @@ class Editor final : public Surface {
         auto h = target();
         if (menu >= 0 || held >= 0 || entry.id >= 0 ||
             !(h.kind == Kind::Knob || h.kind == Kind::EnvelopeValue || h.kind == Kind::TimeHandle ||
-              h.kind == Kind::LevelHandle || h.kind == Kind::EqHandle || h.kind == Kind::Choice ||
-              h.kind == Kind::Slider || h.kind == Kind::Bar || h.kind == Kind::Nudge) ||
+              h.kind == Kind::LevelHandle || h.kind == Kind::FilterHandle ||
+              h.kind == Kind::EqHandle || h.kind == Kind::Choice || h.kind == Kind::Slider ||
+              h.kind == Kind::Bar || h.kind == Kind::Nudge) ||
             !e.delta.getY())
             return false;
         focus = h.id;

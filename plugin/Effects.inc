@@ -6,7 +6,7 @@ static constexpr float displayHeight = 58, eqTravel = (displayHeight - 12) * .96
 Clock::time_point lastPlot{};
 
 bool updatePlots() {
-    if (page != 2 || Clock::now() - lastPlot < std::chrono::milliseconds(30))
+    if (page != EffectsPage || Clock::now() - lastPlot < std::chrono::milliseconds(30))
         return false;
     lastPlot = Clock::now();
     const fx::Motion next{p[Phaser] ? instrument->sweep.load(std::memory_order_relaxed) : 0.f,

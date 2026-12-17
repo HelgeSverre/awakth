@@ -16,6 +16,16 @@ inline float decibels(float amplitude) {
 inline float frequencyAt(float x, float sr) {
     return 20.f * std::pow(std::min(20000.f, .49f * sr) / 20.f, x);
 }
+// Evaluate the same trapezoidal state-variable stages used by Filter.
+// This is the small-signal response at the base cutoff, before the envelopes.
+inline float filterDb(const FilterSettings &f, float hz, float sr) {
+    if (f.mode == 5)
+        return 0;
+    const float x = std::tan(.5f * tau * std::min(hz / sr, .499f)) / f.g;
+    const float numerator = f.mode < 2 ? 1.f : f.mode == 2 ? x : x * x;
+    const float magnitude = numerator / std::hypot(1 - x * x, x * f.k);
+    return decibels(f.cascaded() ? magnitude * magnitude : magnitude);
+}
 
 // Evaluate the actual one-pole shelves and four cascaded all-pass sections
 // on the unit circle. Both displays have a logarithmic frequency axis.

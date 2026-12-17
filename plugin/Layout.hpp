@@ -44,11 +44,15 @@ struct EnvelopePlot {
         Rect hit() const { return {x - 12, y - 12, 24, 24}; }
     };
     Point origin, attack, decay, sustain, release;
-    EnvelopePlot(float x, float y, float a, float d, float s, float r)
-        : origin{x + margin, y + margin + rise}, attack{origin.x + 6 + a * travel, y + margin},
-          decay{attack.x + 24 + d * travel, origin.y - s * rise},
-          sustain{decay.x + 28 + (2 - a - d) * travel * .5f, decay.y},
-          release{sustain.x + 24 + r * travel, origin.y} {}
+    EnvelopePlot(float x, float y, float a, float d, float s, float r, bool compact = false) {
+        const float dx = compact ? 143.f / width : 1.f;
+        const float dy = compact ? 61.f / height : 1.f;
+        origin = {x + dx * margin, y + dy * (margin + rise)};
+        attack = {origin.x + dx * (6 + a * travel), y + dy * margin};
+        decay = {attack.x + dx * (24 + d * travel), origin.y - dy * s * rise};
+        sustain = {decay.x + dx * (28 + (2 - a - d) * travel * .5f), decay.y};
+        release = {sustain.x + dx * (24 + r * travel), origin.y};
+    }
 };
 enum class Kind {
     Knob,
@@ -57,7 +61,7 @@ enum class Kind {
     Choice,
     Button,
     Nudge,
-    FilterTab,
+    FilterHandle,
     FilterLink,
     GateOnly,
     Tab,

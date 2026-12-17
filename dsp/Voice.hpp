@@ -175,43 +175,113 @@ struct Bank {
     }
 };
 
-// Trapezoidal state-variable filter. The second stage runs only at 24 dB/octave.
-struct Filter {
-    struct Integrators {
-        float z1 = 0, z2 = 0;
-        float process(float x, float g, float k, float a, int type) {
-            float band = a * (z1 + g * (x - z2)), low = z2 + g * band;
-            z1 = 2 * band - z1;
-            z2 = 2 * low - z2;
-            return type < 2 ? low : type == 2 ? band : x - k * band - low;
-        }
-    };
-    Integrators state[2][2]{};
-    int mode = -1;
-    float g = 0, k = 0, a = 0;
+// The cutoff and drive follow the filter letter. Integrator history follows
+// the signal path, so blending two sources never mixes their feedback state.
+struct FilterSettings {
+    int mode = 0;
+    float g = 0, k = 0, a = 0, drive = 0;
     void configure(int type, float cutoff, float resonance, float sr) {
-        if (mode != type) {
-            *this = {};
-            mode = type;
-        }
+        mode = type;
         g = std::tan(.5f * tau * std::clamp(cutoff / sr, .0001f, .445f));
         k = 1.44f - 1.22f * std::clamp(resonance, 0.f, 1.f);
         a = 1 / (1 + g * (k + g));
     }
-    float process(float x, int ch) {
-        if (mode == 5)
-            return x;
-        float y = state[ch][0].process(x, g, k, a, mode);
-        if (mode == 0 || mode == 4)
-            y = state[ch][1].process(y, g, k, a, mode);
-        return y;
+    bool cascaded() const { return mode == 0 || mode == 4; }
+};
+
+// Trapezoidal state-variable filter. The second stage runs only at 24 dB/octave.
+struct Filter {
+    struct Integrators {
+        float z1 = 0, z2 = 0;
+        float process(float x, const FilterSettings &f) {
+            float band = f.a * (z1 + f.g * (x - z2)), low = z2 + f.g * band;
+            z1 = 2 * band - z1;
+            z2 = 2 * low - z2;
+            return f.mode < 2 ? low : f.mode == 2 ? band : x - f.k * band - low;
+        }
+    };
+    Integrators state[2][2]{};
+    int mode = -1;
+    Stereo process(Stereo s, const FilterSettings &f) {
+        if (mode != f.mode) {
+            *this = {};
+            mode = f.mode;
+        }
+        auto channel = [&](float x, int ch) {
+            const float d = f.drive;
+            x += d * (clip(x * (1 + 3 * d)) - x);
+            if (mode == 5)
+                return x;
+            float y = state[ch][0].process(x, f);
+            if (f.cascaded())
+                y = state[ch][1].process(y, f);
+            return y;
+        };
+        return {channel(s.l, 0), channel(s.r, 1)};
+    }
+};
+
+// Gains for A only, B only and A through B, for one source layer.
+// A centered split is the original independent A and B signal path.
+using FilterGains = std::array<float, 3>;
+inline FilterGains filterGains(Routing routing, int source, float balance) {
+    const float left = std::max(-balance, 0.f), right = std::max(balance, 0.f);
+    switch (routing) {
+    case Routing::Serial:
+        return {left, right, 1.f - std::abs(balance)};
+    case Routing::Parallel:
+        return {.5f * (1 - balance), .5f * (1 + balance), 0};
+    default:
+        return source ? FilterGains{0, 1 - left, 0} : FilterGains{1 - right, 0, 0};
+    }
+}
+struct FilterPaths {
+    Filter paths[3];
+    FilterGains gains{}, target{}, delta{};
+    int remaining = -1;
+    Routing mode = Routing::Split;
+    void control(Routing next, int n, float balance, float sr) {
+        const auto weights = filterGains(next, n, balance);
+        if (remaining < 0) {
+            gains = weights;
+            remaining = 0;
+        } else if (weights != target) {
+            // A mode change fades from the actual current mix, including mid-fade reversals.
+            // Balance is already smoothed by the engine. Interpolate voice modulation as well.
+            remaining = next != mode ? int(sr * .008f) : std::max(remaining, stride);
+            for (int i = 0; i < 3; ++i)
+                delta[i] = (weights[i] - gains[i]) / remaining;
+        }
+        target = weights;
+        mode = next;
+    }
+    Stereo process(Stereo s, int n, const FilterSettings &a, const FilterSettings &b) {
+        if (remaining > 0) {
+            for (int i = 0; i < 3; ++i)
+                gains[i] += delta[i];
+            if (--remaining == 0)
+                gains = target;
+        }
+        if (!remaining && mode == Routing::Split) {
+            paths[1 - n].mode = paths[2].mode = -1;
+            return paths[n].process(s, n ? b : a) * gains[n];
+        }
+        const Stereo left = paths[0].process(s, a);
+        Stereo result = left * gains[0];
+        result += paths[1].process(s, b) * gains[1];
+        if (mode == Routing::Serial || gains[2])
+            result += paths[2].process(left, b) * gains[2];
+        else
+            paths[2].mode = -1;
+        return result;
     }
 };
 struct Part {
     Bank groups[2];
-    Filter filter;
+    FilterSettings filter;
+    FilterPaths paths;
     Envelope amp, env;
-    float modLevel = 1, sustain = 0, filterSustain = 0, drive = 0;
+    float modLevel = 1, sustain = 0, filterSustain = 0;
     bool active = false;
     void control(const Patch &p, int n, float note, float velocity, const mod::Frame &frame,
                  float sr) {
@@ -220,9 +290,13 @@ struct Part {
         active = p[base + Enabled] > .0001f || p[base + OscSize + Enabled] > .0001f;
         sustain = p[i + Sustain];
         filterSustain = p[i + FSustain];
-        drive = p[i + Drive];
+        filter.drive = p[i + Drive];
         amp.configure(p, i + Attack, sr);
         env.configure(p, i + FAttack, sr);
+        float octaves =
+            env.value * p[i + Env] * 6 + (note - 60) * p[i + Track] / 12 + offset(mod::Cutoff) * 5;
+        filter.configure(int(p[i + Type]), frequency(p[i + Cutoff]) * std::exp2(octaves),
+                         p[i + Resonance] + offset(mod::Resonance), sr);
         if (!active)
             return;
         for (int j = 0; j < 2; ++j) {
@@ -237,13 +311,9 @@ struct Part {
                                   offset(mod::PulseWidth) + frame.osc(k, mod::OscPulse));
             }
         }
-        float octaves =
-            env.value * p[i + Env] * 6 + (note - 60) * p[i + Track] / 12 + offset(mod::Cutoff) * 5;
-        filter.configure(int(p[i + Type]), frequency(p[i + Cutoff]) * std::exp2(octaves),
-                         p[i + Resonance] + offset(mod::Resonance), sr);
         modLevel = (1 - p[Velocity] * (1 - velocity)) * std::clamp(1 + offset(mod::Level), 0.f, 2.f);
     }
-    Stereo tick(const Patch &p, int n) {
+    Stereo tick(const Patch &p, int n, const FilterSettings &a, const FilterSettings &b) {
         int base = osc(2 * n);
         float level = amp.tick(sustain);
         env.tick(filterSustain);
@@ -255,10 +325,7 @@ struct Part {
             if (p[o + Enabled] > .0001f)
                 s += groups[j].next(int(p[o + Wave]));
         }
-        float d = drive;
-        auto shape = [d](float x) { return x + d * (clip(x * (1 + 3 * d)) - x); };
-        return {filter.process(shape(s.l), 0) * level * modLevel,
-                filter.process(shape(s.r), 1) * level * modLevel};
+        return paths.process(s, n, a, b) * level * modLevel;
     }
 };
 struct Voice {
@@ -327,15 +394,21 @@ struct Voice {
         noteSources(in);
         ageSeconds = std::min(1.f, ageSeconds + stride / sr);
         Patch local = p;
+        float balance = p[FilterBalance];
         for (int n = 0; n < 2; ++n) {
             in[mod::Amp] = in[mod::AmpA + n];
             in[mod::Filter] = in[mod::FilterA + n];
             const auto frame = matrix.evaluate(in);
+            // One balance per note. Generic envelope sources follow A when present.
+            if (n == 0 || !parts[0].active)
+                balance = std::clamp(p[FilterBalance] + frame.offset[mod::FilterBalance], -1.f, 1.f);
             mod::applyLayer(local, n, frame);
             const float vibrato = frame.layer(n, mod::Vibrato) * in[mod::Lfo1];
             parts[n].control(local, n, pitch + in[mod::Bend] * p[BendRange] + vibrato * .6f, velocity,
                              frame, sr);
         }
+        for (int n = 0; n < 2; ++n)
+            parts[n].paths.control(Routing(int(p[FilterRouting])), n, balance, sr);
     }
     Stereo tick(const Patch &p) {
         tail = tail * .96f;
@@ -343,7 +416,7 @@ struct Voice {
             tail = {};
         last = tail;
         for (int n = 0; n < 2; ++n)
-            last += parts[n].tick(p, n);
+            last += parts[n].tick(p, n, parts[0].filter, parts[1].filter);
         // Keep held layers in sync and let the short voice-steal fade finish.
         if (released && tail.l == 0 && tail.r == 0 &&
             (!parts[0].active || parts[0].amp.phase == Envelope::Silent) &&

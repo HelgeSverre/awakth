@@ -77,8 +77,12 @@ enum Id {
     DelayShift = Macro + 4,
     DelayPattern,
     DelaySwing,
+    FilterRouting,
+    FilterBalance,
     Count
 };
+enum class Routing { Split, Parallel, Serial };
+inline constexpr const char *routings[] = {"Split", "Parallel", "Serial"};
 constexpr int route(int n) {
     return n < originalRoutes ? firstRoute + n * 3 : MoreRoutes + (n - originalRoutes) * 3;
 }
@@ -219,6 +223,8 @@ inline auto makeSpecs() {
     put(DelayPattern, "Delay Pattern", 0, 0, delay::patternNames.size() - 1, U::Integer,
         delay::patternNames.data());
     put(DelaySwing, "Delay Swing", 0);
+    put(FilterRouting, "Filter Routing", 0, 0, 2, U::Integer, routings);
+    put(FilterBalance, "Filter Balance", 0, -1, 1);
     put(Feedback, "Feedback", .39f, 0, .92f);
     put(Damp, "Delay Damping", .33f);
     put(Reverb, "Reverb", .21f);

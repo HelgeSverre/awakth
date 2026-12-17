@@ -1,9 +1,10 @@
 // Only compiled into the developer capture executable.
 int ticks = 0, scene = 0;
 bool captured = false;
-static constexpr const char *files[] = {
-    "synth", "matrix", "fx",        "linked", "programs", "entry", "sources",   "destinations",
-    "arp",   "gate",   "fx-active", "fx-dry", "fx-max",   "delay", "divisions", "patterns"};
+static constexpr const char *files[] = {"synth",     "matrix",  "fx",           "linked", "programs",
+                                        "entry",     "sources", "destinations", "arp",    "gate",
+                                        "fx-active", "fx-dry",  "fx-max",       "delay",  "divisions",
+                                        "patterns",  "filters", "serial",       "split"};
 static constexpr int scenes = sizeof(files) / sizeof(*files);
 std::array<bool, Count> reachable{};
 void prepareScene() {
@@ -11,7 +12,7 @@ void prepareScene() {
     held = previous = menu = -1;
     entry = {};
     linked = scene == 3;
-    filterTab = linked ? 1 : 0;
+
     program = linked ? 7 : 0;
     p = programs[program].patch;
     if (scene == 8 || scene == 9) {
@@ -36,7 +37,7 @@ void prepareScene() {
         for (int id = Distortion; id <= Comp; ++id)
             p[id] = scene == 12 ? specs[id].hi : 0;
     }
-    if (scene >= 13) {
+    if (scene >= 13 && scene <= 15) {
         p[Echo] = .52f;
         p[DelayPattern] = 3;
         p[Division] = 5;
@@ -47,6 +48,20 @@ void prepareScene() {
             menu = scene == 14 ? Division : DelayPattern;
             anchor = scene == 14 ? Rect{133, 383, 58, 30} : Rect{339, 263, 136, 22};
         }
+    }
+    if (scene == 16 || scene == 17) {
+        program = 1;
+        p = programs[program].patch;
+        p[FilterRouting] = scene == 16 ? 1 : 2;
+        p[layer(0) + Type] = 0;
+        p[layer(1) + Type] = 3;
+        p[layer(0) + Cutoff] = std::log2(1850.f / 20) / 9.965784f;
+        p[layer(1) + Cutoff] = std::log2(550.f / 20) / 9.965784f;
+        p[layer(0) + Resonance] = .49f;
+        p[layer(1) + Resonance] = .34f;
+        p[layer(0) + Env] = .22f;
+        p[layer(1) + Env] = .12f;
+        p[osc(2) + Tune] = -12;
     }
     if (scene == 4) {
         menu = bank;
@@ -128,7 +143,7 @@ void exerciseControls() {
         }
         return;
     }
-    if (page == 2) {
+    if (page == EffectsPage) {
         if (scene == 13) {
             gesture(Kind::Nudge, DelayShift, 1);
             require(delayClock().label() == "1/8 D", "double delay");
@@ -162,7 +177,7 @@ void exerciseControls() {
         }
         previous = -1;
     }
-    if (page == 1) {
+    if (page == MatrixPage) {
         for (int n = 0; n < mod::routes; ++n) {
             int id = route(n) + 2;
             gesture(Kind::Slider, id);
@@ -175,7 +190,7 @@ void exerciseControls() {
         require(std::abs(p[Macro + 3] - .5f) < .0001f, "macro movement");
     }
     if (scene == 0) {
-        for (int target : {1, 2, 0}) {
+        for (int target : {FiltersPage, MatrixPage, EffectsPage, SynthPage}) {
             gesture(Kind::Tab, target);
             require(page == target && p == programs[0].patch, "navigation preserves the patch");
         }
@@ -184,7 +199,41 @@ void exerciseControls() {
         gesture(Kind::Next, -1);
         require(p == programs.front().patch, "next preset wraps to the first patch");
     }
-    if (page == 0) {
+    if (page == SynthPage || page == FiltersPage) {
+        const float dx = page == SynthPage ? 60.f : 134.f;
+        gesture(Kind::Slider, FilterBalance, 0, dx);
+        require(p[FilterBalance] > .99f, "balance B");
+        previous = -1;
+        gesture(Kind::Slider, FilterBalance, 0, -dx);
+        require(p[FilterBalance] < -.99f, "balance A");
+        gesture(Kind::Slider, FilterBalance);
+        require(p[FilterBalance] == 0, "balance center");
+    }
+    if (page == FiltersPage) {
+        for (int mode : {2, 0, 1}) {
+            gesture(Kind::Value, FilterRouting, mode);
+            require(p[FilterRouting] == mode, "filter routing");
+        }
+        const int a = layer(0) + Cutoff, b = layer(1) + Cutoff;
+        gesture(Kind::FilterLink, -1);
+        const Patch before = p;
+        gesture(Kind::FilterHandle, b, 0, -36, -7.6f);
+        for (int id : {a, b}) {
+            require(std::abs(p[id] - before[id] + .1f) < .0001f, "linked plot cutoff");
+            require(std::abs(p[id + 1] - before[id + 1] - .1f) < .0001f, "linked plot resonance");
+        }
+        gesture(Kind::FilterLink, -1);
+        for (int i : {0, 1}) {
+            const int id = layer(i) + FAttack;
+            const float v = p[id];
+            gesture(Kind::TimeHandle, id, 0, 16);
+            require(std::abs(p[id] - v - .1f) < .0001f, "compact envelope handle");
+            gesture(Kind::EnvelopeValue, id, 0, 0, 32);
+            require(std::abs(p[id] - v) < .0001f, "compact envelope value");
+        }
+        return;
+    }
+    if (page == SynthPage) {
         gesture(Kind::Wheel, Bend, 0, 0, -30);
         require(p[Bend] == 0, "pitch returns to center");
         gesture(Kind::Wheel, Wheel, 0, 0, -20);
@@ -192,7 +241,7 @@ void exerciseControls() {
         previous = -1;
         gesture(Kind::Wheel, Wheel, 0, 0, 52);
         require(p[Wheel] == 0, "modulation bottom stop");
-        const int active = layer(filterTab), other = layer(1 - filterTab);
+        const int active = layer(scene == 3 ? 1 : 0), other = layer(scene == 3 ? 0 : 1);
         auto before = p;
         if (!linked)
             gesture(Kind::FilterLink, -1);
@@ -313,7 +362,10 @@ void captureIdle() {
         getApp().quit();
         return;
     }
-    page = scene >= 10 ? 2 : scene == 6 || scene == 7 ? 1 : scene >= 3 ? 0 : scene;
+    page = scene >= 16                              ? FiltersPage
+           : scene >= 10 || scene == 2              ? EffectsPage
+           : scene == 1 || scene == 6 || scene == 7 ? MatrixPage
+                                                    : SynthPage;
     repaint();
 }
 void onDisplay() override {
@@ -324,8 +376,7 @@ void onDisplay() override {
     if (ticks < 16 || captured || scene >= scenes)
         return;
     for (auto &hit : hits) {
-        if (hit.id >= 0 && hit.kind != Kind::Tab && hit.kind != Kind::FilterTab &&
-            hit.kind != Kind::Item)
+        if (hit.id >= 0 && hit.kind != Kind::Tab && hit.kind != Kind::Item)
             reachable[hit.id] = true;
         auto r = hit.box;
         mx = r.cx();

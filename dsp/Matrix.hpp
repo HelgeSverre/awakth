@@ -5,7 +5,7 @@ namespace awakth::mod {
 // Selectors and amounts are shared by all voices. Compile just the connected rows
 // once per control tick. Modulation never writes back to the host's base patch.
 struct Frame {
-    std::array<float, RouteDepth> offset{};
+    std::array<float, TargetCount> offset{};
     float layer(int n, VoiceTarget t) const { return offset[t] + offset[layerBase(n) + t]; }
     float osc(int n, OscTarget t) const { return offset[oscBase(n) + t]; }
 };
@@ -26,9 +26,9 @@ struct Matrix {
                 continue;
             const int target = int(p[i + 1]);
             links[count++] = {row, int(p[i]), target, p[i + 2]};
-            if (target >= RouteDepth)
+            if (depthTarget(target))
                 depths = true;
-            else if (target >= Saturation)
+            else if (sharedTarget(target))
                 global = true;
         }
     }
@@ -40,12 +40,12 @@ struct Matrix {
         if (depths)
             for (int i = 0; i < count; ++i) {
                 const auto &r = links[i];
-                if (r.target >= RouteDepth)
+                if (depthTarget(r.target))
                     amount[r.target - RouteDepth] += in[r.source] * r.depth;
             }
         for (int i = 0; i < count; ++i) {
             const auto &r = links[i];
-            if (r.target >= RouteDepth || shared != (r.target >= Saturation))
+            if (depthTarget(r.target) || shared != sharedTarget(r.target))
                 continue;
             const float depth = depths ? std::clamp(r.depth + amount[r.row], -1.f, 1.f) : r.depth;
             out.offset[r.target] += in[r.source] * depth;

@@ -145,6 +145,7 @@ void destinationList() {
     heading(398, 343, "LFO / PERFORMANCE");
     for (int j = mod::Rate1; j < mod::RouteDepth; ++j)
         routeChoice({388, 360.f + (j - mod::Rate1) * 29, 310, 29}, j, mod::labels[j]);
+    routeChoice({388, 592, 310, 29}, mod::FilterBalance, mod::labels[mod::FilterBalance]);
     for (int j = mod::Saturation; j < mod::Rate1; ++j)
         routeChoice({723, 87.f + (j - mod::Saturation) * 30, 185, 30}, j, mod::labels[j]);
     for (int n = 0; n < mod::routes; ++n)

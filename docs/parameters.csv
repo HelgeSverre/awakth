@@ -80,22 +80,22 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2159,LFO 2 Depth,lfo_2_depth,%,0,0,100,75
 2160,LFO 2 Sync,lfo_2_sync,,6,Free,2 bars,Free
 2161,Mod 1 Source,mod_1_source,,39,Off,Volume CC7,Wheel
-2162,Mod 1 Target,mod_1_target,,138,Cutoff,Mod 16 Depth,Vibrato
+2162,Mod 1 Target,mod_1_target,,139,Cutoff,Filter Balance,Vibrato
 2163,Mod 1 Depth,mod_1_depth,%,0,-100,100,52
 2164,Mod 2 Source,mod_2_source,,39,Off,Volume CC7,Off
-2165,Mod 2 Target,mod_2_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2165,Mod 2 Target,mod_2_target,,139,Cutoff,Filter Balance,Cutoff
 2166,Mod 2 Depth,mod_2_depth,%,0,-100,100,0
 2167,Mod 3 Source,mod_3_source,,39,Off,Volume CC7,Off
-2168,Mod 3 Target,mod_3_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2168,Mod 3 Target,mod_3_target,,139,Cutoff,Filter Balance,Cutoff
 2169,Mod 3 Depth,mod_3_depth,%,0,-100,100,0
 2170,Mod 4 Source,mod_4_source,,39,Off,Volume CC7,Off
-2171,Mod 4 Target,mod_4_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2171,Mod 4 Target,mod_4_target,,139,Cutoff,Filter Balance,Cutoff
 2172,Mod 4 Depth,mod_4_depth,%,0,-100,100,0
 2173,Mod 5 Source,mod_5_source,,39,Off,Volume CC7,Off
-2174,Mod 5 Target,mod_5_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2174,Mod 5 Target,mod_5_target,,139,Cutoff,Filter Balance,Cutoff
 2175,Mod 5 Depth,mod_5_depth,%,0,-100,100,0
 2176,Mod 6 Source,mod_6_source,,39,Off,Volume CC7,Off
-2177,Mod 6 Target,mod_6_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2177,Mod 6 Target,mod_6_target,,139,Cutoff,Filter Balance,Cutoff
 2178,Mod 6 Depth,mod_6_depth,%,0,-100,100,0
 2179,Master,master,dB,0,-48,6,-5
 2180,Voice Mode,voice_mode,,2,Poly,Legato,Poly
@@ -145,34 +145,34 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2224,Step 15,step_15,%,0,0,100,81
 2225,Step 16,step_16,%,0,0,100,55
 2226,Mod 7 Source,mod_7_source,,39,Off,Volume CC7,Off
-2227,Mod 7 Target,mod_7_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2227,Mod 7 Target,mod_7_target,,139,Cutoff,Filter Balance,Cutoff
 2228,Mod 7 Depth,mod_7_depth,%,0,-100,100,0
 2229,Mod 8 Source,mod_8_source,,39,Off,Volume CC7,Off
-2230,Mod 8 Target,mod_8_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2230,Mod 8 Target,mod_8_target,,139,Cutoff,Filter Balance,Cutoff
 2231,Mod 8 Depth,mod_8_depth,%,0,-100,100,0
 2232,Mod 9 Source,mod_9_source,,39,Off,Volume CC7,Off
-2233,Mod 9 Target,mod_9_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2233,Mod 9 Target,mod_9_target,,139,Cutoff,Filter Balance,Cutoff
 2234,Mod 9 Depth,mod_9_depth,%,0,-100,100,0
 2235,Mod 10 Source,mod_10_source,,39,Off,Volume CC7,Off
-2236,Mod 10 Target,mod_10_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2236,Mod 10 Target,mod_10_target,,139,Cutoff,Filter Balance,Cutoff
 2237,Mod 10 Depth,mod_10_depth,%,0,-100,100,0
 2238,Mod 11 Source,mod_11_source,,39,Off,Volume CC7,Off
-2239,Mod 11 Target,mod_11_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2239,Mod 11 Target,mod_11_target,,139,Cutoff,Filter Balance,Cutoff
 2240,Mod 11 Depth,mod_11_depth,%,0,-100,100,0
 2241,Mod 12 Source,mod_12_source,,39,Off,Volume CC7,Off
-2242,Mod 12 Target,mod_12_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2242,Mod 12 Target,mod_12_target,,139,Cutoff,Filter Balance,Cutoff
 2243,Mod 12 Depth,mod_12_depth,%,0,-100,100,0
 2244,Mod 13 Source,mod_13_source,,39,Off,Volume CC7,Off
-2245,Mod 13 Target,mod_13_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2245,Mod 13 Target,mod_13_target,,139,Cutoff,Filter Balance,Cutoff
 2246,Mod 13 Depth,mod_13_depth,%,0,-100,100,0
 2247,Mod 14 Source,mod_14_source,,39,Off,Volume CC7,Off
-2248,Mod 14 Target,mod_14_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2248,Mod 14 Target,mod_14_target,,139,Cutoff,Filter Balance,Cutoff
 2249,Mod 14 Depth,mod_14_depth,%,0,-100,100,0
 2250,Mod 15 Source,mod_15_source,,39,Off,Volume CC7,Off
-2251,Mod 15 Target,mod_15_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2251,Mod 15 Target,mod_15_target,,139,Cutoff,Filter Balance,Cutoff
 2252,Mod 15 Depth,mod_15_depth,%,0,-100,100,0
 2253,Mod 16 Source,mod_16_source,,39,Off,Volume CC7,Off
-2254,Mod 16 Target,mod_16_target,,138,Cutoff,Mod 16 Depth,Cutoff
+2254,Mod 16 Target,mod_16_target,,139,Cutoff,Filter Balance,Cutoff
 2255,Mod 16 Depth,mod_16_depth,%,0,-100,100,0
 2256,Macro 1,macro_1,%,0,0,100,0
 2257,Macro 2,macro_2,%,0,0,100,0
@@ -181,3 +181,5 @@ VST3 ID,Parameter,State key,Unit,Steps,Min,Max,Default
 2260,Delay Scale,delay_scale,,6,1/8x,8x,1x
 2261,Delay Pattern,delay_pattern,,12,Ping Pong,Rush,Ping Pong
 2262,Delay Swing,delay_swing,%,0,0,100,0
+2263,Filter Routing,filter_routing,,2,Split,Serial,Split
+2264,Filter Balance,filter_balance,%,0,-100,100,0

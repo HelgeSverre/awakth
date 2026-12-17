@@ -140,8 +140,16 @@ enum GlobalTarget {
     GateTime,
     GateMix,
     RouteDepth,
-    TargetCount = RouteDepth + routes
+    // Keep the published 16 depth slots in place.
+    FilterBalance = RouteDepth + routes,
+    TargetCount
 };
+constexpr bool depthTarget(int id) {
+    return id >= RouteDepth && id < RouteDepth + routes;
+}
+constexpr bool sharedTarget(int id) {
+    return id >= Saturation && id < RouteDepth;
+}
 inline constexpr const char *globalLabels[] = {
     "Saturation",  "Drive Tone", "Phaser Mix",    "Phaser Rate",  "Chorus Mix",
     "Chorus Rate", "Bass",       "Treble",        "Delay Mix",    "Delay Time",
@@ -167,6 +175,7 @@ inline const auto labels = [] {
         result[j] = globalLabels[j - Saturation];
     for (int n = 0; n < routes; ++n)
         result[RouteDepth + n] = "Mod " + std::to_string(n + 1) + " Depth";
+    result[FilterBalance] = "Filter Balance";
     return result;
 }();
 inline const auto destinations = [] {
